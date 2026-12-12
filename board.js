@@ -53,11 +53,30 @@ function pill(c, text, x, y, w, fill, color = '#fff', size = 34) {
   textBlock(c, text, x, y + 2, w - 30, size, color, 1);
 }
 
+// A real photo, cropped to fill its frame.
+function snap(c, img, x, y, w, h) {
+  const fit = Math.max(w / img.width, h / img.height), sw = w / fit, sh = h / fit;
+  c.save(); c.beginPath(); c.roundRect(x, y, w, h, 24); c.clip();
+  c.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+  c.restore();
+  c.lineWidth = 7; c.strokeStyle = GREEN; c.beginPath(); c.roundRect(x, y, w, h, 24); c.stroke();
+}
+
 // Everything on the board sits inside x 80..1000, y 290..690.
-function paintBoard(c, board, local, steps, title) {
+function paintBoard(c, board, local, steps, title, photos = []) {
   const [a = '', b = '', d = ''] = board.items;
   const crop = [title, ...board.items].join(' ');
-  if (board.type === 'leaf') {
+  if (photos[0] && ['leaf', 'question', 'compare'].includes(board.type)) {
+    if (board.type === 'compare') {
+      snap(c, photos[0], 100, 355, 420, 250);
+      if (photos[1]) snap(c, photos[1], 560, 355, 420, 250); else leaf(c, 770, 485, 0.75, spotColor(b) || '#8d3b12', crop);
+      pill(c, a, 310, 648, 430, '#fff', GREEN); pill(c, b, 770, 648, 430, '#8d3b12');
+      if (d) pill(c, d, 540, 320, 380, '#37474f');
+    } else {
+      const text = board.type === 'question' ? a : [a, b].filter(Boolean).join(' • ');
+      snap(c, photos[0], 230, 305, 620, 290); pill(c, text, 540, 645, 860, GREEN);
+    }
+  } else if (board.type === 'leaf') {
     leaf(c, b ? 300 : 540, 455, 1, spotColor(a) || '#ffffff', crop);
     if (b) { pill(c, b, 730, 420, 500, GREEN); pill(c, a, 300, 655, 420, '#fff', GREEN); }
     else pill(c, a, 540, 655, 700, '#fff', GREEN);
@@ -173,7 +192,7 @@ export function drawBoard(c, film, now) {
   c.restore();
   c.strokeStyle = GOLD; c.lineWidth = 8; c.beginPath(); c.roundRect(40, 260, 1000, 1040, 40); c.stroke();
   round(c, 70, 285, 940, 420, 30, CREAM);
-  paintBoard(c, board, done ? now - speech : now - cuts[at], steps, script.title);
+  paintBoard(c, board, done ? now - speech : now - cuts[at], steps, script.title, film.photos);
 
   if (!done) captions(c, scene, local, (i + 1 < cuts.length ? cuts[i + 1] : speech) - cuts[i]);
   round(c, 60, 1560, 960, 180, 44, GOLD); round(c, 68, 1568, 944, 164, 38, '#173d24');

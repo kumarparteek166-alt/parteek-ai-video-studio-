@@ -46,6 +46,7 @@ $('addproduct').onclick = () => addProduct();
 const showMode = () => {
   const announce = $('mode').value === 'announce';
   $('storybox').hidden = !['story', 'board'].includes($('mode').value);
+  $('realbox').hidden = $('mode').value !== 'board';
   $('announcebox').hidden = !announce; $('ownbox').hidden = announce;
   $('topiclabel').textContent = announce ? 'शीर्षक (जैसे: लोहड़ी की शुभकामनाएँ)' : 'Topic (Hindi or English)';
 };
@@ -223,7 +224,12 @@ async function make(demo) {
         return Math.min(1, (sum / n) * 7);
       };
     }
-    if (board) { film.board = true; film.duration = speech + 4; }
+    if (board) {
+      film.board = true; film.duration = speech + 4;
+      film.photos = await Promise.all([...$('real').files].slice(0, 2).map((f) => createImageBitmap(f)));
+      // A script with no leaf line would never show the photo, so put it on the first line.
+      if (film.photos.length && !script.scenes.some((s) => ['leaf', 'question', 'compare'].includes(s.board?.type))) script.scenes[0].board = { type: 'question', items: [script.title] };
+    }
     else if (story) { film.lead = 0.8; film.duration = Math.max(61, speech + film.lead + 7); }
     if (announce) { film.announce = true; film.lead = 2; film.duration = speech + film.lead + 5; }
     await document.fonts.ready;
