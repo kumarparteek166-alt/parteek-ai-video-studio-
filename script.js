@@ -43,3 +43,14 @@ export function toText(script, story) {
     return [...head, ...s.points.map((p) => '- ' + flat(p))].join('\n');
   }).join('\n\n');
 }
+
+// A greeting or offer: every plain line is spoken by the shopkeeper, "-" lines are shown large.
+export function parseAnnounce(text) {
+  const scenes = text.split(/\n\s*\n/).map((block) => block.split('\n').map((l) => l.trim()).filter(Boolean)).filter((b) => b.length).map((lines) => {
+    const points = lines.filter(isPoint).map((l) => l.slice(1).trim()).slice(0, 3);
+    const narration = lines.filter((l) => !isPoint(l)).join(' ') || points.join('। ');
+    return { speaker: 'dukandar', heading: '', narration, points, icon: 'crop' };
+  });
+  if (!scenes.length) throw new Error('शुभकामना या ऑफ़र की बात लिखें।');
+  return { title: 'PARTEEK TRADING COMPANY', scenes };
+}

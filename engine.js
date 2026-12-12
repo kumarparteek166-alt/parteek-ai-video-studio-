@@ -171,16 +171,63 @@ function fieldStage(c, p, now, o) {
   }
 }
 
-function roadStage(c, p, now, mouth) {
+// ---- the shop from outside ----
+function sprayer(c, x, y) { // knapsack sprayer standing on the ground (x, y)
+  c.lineCap = 'round'; c.strokeStyle = '#263238'; c.lineWidth = 9;
+  c.beginPath(); c.moveTo(x + 40, y - 40); c.bezierCurveTo(x + 105, y - 20, x + 90, y - 150, x + 62, y - 170); c.stroke();
+  c.strokeStyle = '#90a4ae'; c.beginPath(); c.moveTo(x + 62, y - 170); c.lineTo(x + 45, y - 265); c.stroke();
+  circle(c, x + 44, y - 270, 9, '#ffb300');
+  round(c, x - 48, y - 160, 96, 160, 28, '#f9a825'); round(c, x - 36, y - 148, 24, 128, 12, '#ffd54f');
+  round(c, x - 22, y - 186, 44, 30, 8, '#263238'); round(c, x - 48, y - 30, 96, 30, 10, '#37474f');
+  c.strokeStyle = '#263238'; c.lineWidth = 12; c.beginPath(); c.moveTo(x - 30, y - 150); c.quadraticCurveTo(x - 72, y - 90, x - 34, y - 34); c.stroke();
+}
+function sack(c, x, y, label, color) {
+  round(c, x - 62, y - 130, 124, 130, 26, color); round(c, x - 45, y - 150, 90, 30, 10, color);
+  round(c, x - 46, y - 100, 92, 58, 8, '#fffdf4');
+  textBlock(c, label, x, y - 71, 84, 32, '#1b5e3a', 1, 900);
+}
+function poster(c, x, y, title, lines, color) {
+  round(c, x, y, 180, 292, 12, '#fffdf4'); round(c, x + 8, y + 8, 164, 76, 8, color);
+  textBlock(c, title, x + 90, y + 47, 152, 34, '#fff', 1, 900);
+  lines.forEach((l, i) => textBlock(c, l, x + 90, y + 120 + i * 47, 154, 30, '#17362a', 1));
+}
+function shopFront(c, logo) {
+  c.fillStyle = '#cfa06b'; c.fillRect(0, 1570, W, 60);
+  round(c, 30, 830, 1020, 750, 14, '#f4d9a4');
+  c.fillStyle = '#b5563a'; c.fillRect(30, 1540, 1020, 40);
+  // signboard
+  round(c, 40, 825, 1000, 200, 22, '#ffd54a'); round(c, 52, 837, 976, 176, 16, '#14532d');
+  if (logo) logoBadge(c, logo, 130, 895, 56);
+  textBlock(c, 'PARTEEK TRADING COMPANY', logo ? 600 : 540, 888, logo ? 800 : 920, 58, '#ffd54a', 1, 900);
+  textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', 540, 948, 900, 36, '#fff', 1);
+  textBlock(c, 'खाद • बीज • कृषि दवाइयाँ • स्प्रेयर', 540, 994, 920, 32, '#b9f6ca', 1);
+  // big open gate with stocked shelves inside
+  round(c, 236, 1085, 608, 485, 8, '#6d4c41'); c.fillStyle = '#3b2a20'; c.fillRect(254, 1103, 572, 467);
+  const colors = ['#43a047', '#1e88e5', '#fb8c00', '#8e24aa', '#e53935', '#eceff1'];
+  for (let row = 0; row < 4; row++) {
+    const y = 1230 + row * 100;
+    for (let i = 0; i < 9; i++) { round(c, 268 + i * 62, y - 62, 44, 62, 9, colors[(i + row) % 6]); round(c, 273 + i * 62, y - 42, 34, 24, 4, '#fffdf4'); }
+    c.fillStyle = '#a1703a'; c.fillRect(254, y, 572, 12);
+  }
+  c.fillStyle = '#90a4ae'; c.fillRect(254, 1103, 572, 52); // rolled-up shutter
+  c.fillStyle = '#607d8b'; for (let y = 1112; y < 1155; y += 11) c.fillRect(254, y, 572, 3);
+  // striped awning
+  for (let i = 0; i < 12; i++) {
+    const x = 30 + i * 85, color = i % 2 ? '#fff8e1' : '#e53935';
+    c.fillStyle = color; c.fillRect(x, 1025, 85, 52); circle(c, x + 42.5, 1077, 42.5, color);
+  }
+  poster(c, 43, 1150, 'उपलब्ध', ['उर्वरक', 'उन्नत बीज', 'कीटनाशक', 'स्प्रेयर'], '#2e7d32');
+  poster(c, 857, 1150, 'सेवा', ['सही सलाह', 'सही दवा', 'फसल की', 'देखभाल'], '#e65100');
+  // goods displayed in front
+  sack(c, 505, 1600, 'DAP', '#8bc34a'); sack(c, 615, 1610, 'यूरिया', '#ffb74d');
+  sprayer(c, 80, 1610); sprayer(c, 985, 1610);
+}
+
+function roadStage(c, p, now, mouth, logo) {
   background(c, now);
-  c.fillStyle = '#b98b57'; c.fillRect(0, 1540, W, 200);
-  // the shop from outside, getting closer
-  const x = 1080 - 520 * ease(p);
-  round(c, x, 820, 600, 830, 12, '#f2cf8d'); round(c, x - 30, 800, 660, 190, 18, '#1b5e3a');
-  textBlock(c, 'PARTEEK TRADING COMPANY', x + 300, 865, 580, 42, '#ffd54a', 1, 900);
-  textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', x + 300, 935, 580, 36, '#fff', 1);
-  round(c, x + 160, 1110, 280, 540, 8, '#5d3a22'); round(c, x + 185, 1135, 230, 515, 4, '#8a5a36');
-  person(c, 'ramu', { x: 150 + 330 * ease(p), y: GROUND, scale: SIZE, t: now, walking: true, dir: 1, look: 1, mouth });
+  c.fillStyle = '#b98b57'; c.fillRect(0, 1580, W, H - 1580);
+  c.save(); c.translate(520 * (1 - ease(p)), 0); shopFront(c, logo); c.restore(); // the shop comes closer
+  person(c, 'ramu', { x: 100 + 380 * ease(p), y: 1665, scale: 0.63, t: now, walking: true, dir: 1, look: 1, mouth });
 }
 
 function shopStage(c, film, o) {
@@ -224,7 +271,7 @@ function storyScene(c, film, i, local, length, t, now) {
   const p = clamp(local / length);
   let inShop = false;
   if (hasField && i === 0 && p < 0.55) fieldStage(c, p / 0.55, now, { sick: true, pose: 'think', mood: 'worried', mouth });
-  else if (hasField && i === 0 && p < 0.82) roadStage(c, (p - 0.55) / 0.27, now, mouth);
+  else if (hasField && i === 0 && p < 0.82) roadStage(c, (p - 0.55) / 0.27, now, mouth, film.logo);
   else {
     inShop = true;
     const enter = !hasField ? (local + (i ? 9 : 0)) / 1.6 : i === 0 ? (p - 0.82) / 0.16 : 1;
@@ -239,6 +286,37 @@ function storyScene(c, film, i, local, length, t, now) {
     photoCard(c, scene.photo, 390, 360, 1);
     textBlock(c, scene.name, 540, 790, 900, 48, '#17362a', 1, 900);
   } else if (scene.points.length) points(c, scene.points, local, 420);
+}
+
+// The shopkeeper steps out of his shop to greet farmers or announce an offer.
+function announceScene(c, film, scene, i, local, t, now) {
+  background(c, now);
+  c.fillStyle = '#b98b57'; c.fillRect(0, 1580, W, H - 1580);
+  shopFront(c, film.logo);
+  for (let n = 0; n <= 24; n++) { // marigold garland over the gate
+    const x = 236 + n * 608 / 24, y = 1098 + Math.sin((n / 24) * Math.PI * 4) ** 2 * 42;
+    circle(c, x, y, 16, n % 2 ? '#ff9800' : '#ffd600');
+  }
+  const flags = ['#e53935', '#fdd835', '#1e88e5', '#43a047', '#fb8c00'];
+  for (let n = 0; n < 16; n++) { // festive bunting
+    const x = n * 72, y = 790 + Math.sin(n * 0.8 + now * 2) * 8;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + 64, y); c.lineTo(x + 32, y + 60); c.fillStyle = flags[n % 5]; c.fill();
+  }
+  const talking = t >= 0 && t < film.speech, mouth = talking && film.level ? film.level(t) : 0;
+  const out = clamp(now / 3); // he walks from the doorway to the front
+  person(c, 'ramu', { x: 1300 - 575 * clamp(now / 2.6), y: 1665, scale: 0.63, t: now, walking: now < 2.6, dir: -1, look: -0.7, pose: i ? 'happy' : 'namaste' });
+  person(c, 'dukandar', { x: 540 - 175 * out, y: 1565 + 100 * out, scale: 0.5 + 0.14 * out, t: now, walking: out < 1, dir: -1,
+    look: out < 1 ? 0 : 0.4, mouth, pose: i === 0 || i === film.script.scenes.length - 1 ? 'namaste' : i % 2 ? 'explain' : 'ask' });
+  round(c, 60, 215, 960, 150, 40, '#7a1f12f2');
+  textBlock(c, film.script.title, 540, 292, 880, 60, '#ffd54a', 2, 900);
+  if (scene.photo) {
+    photoCard(c, scene.photo, 390, 340, 1);
+    textBlock(c, scene.name, 540, 775, 900, 48, '#fff', 1, 900);
+  } else if (scene.points.length) points(c, scene.points, local, 400);
+  for (let n = 0; n < 40; n++) { // falling petals
+    const y = (now * (90 + (n % 5) * 22) + n * 137) % 1500 + 200, x = (n * 263) % W + Math.sin(now * 2 + n) * 30;
+    c.beginPath(); c.ellipse(x, y, 9, 15, now * 2 + n, 0, 7); c.fillStyle = flags[n % 5]; c.fill();
+  }
 }
 
 function logoBadge(c, img, x, y, r) {
@@ -297,7 +375,7 @@ export function draw(c, film, now) {
   const t = now - (film.lead || 0); // time on the voice track
   c.setTransform(scale, 0, 0, scale, 0, 0);
   const endAt = speech + (film.story ? 3 : 0.4);
-  if (!film.story) background(c, now);
+  if (!film.story) background(c, now); // the announcement draws its own scene below
   if (film.story && t >= speech + 0.2 && t < endAt) { // back to the field, happy
     fieldStage(c, (t - speech - 0.2) / 2.2, now, { pose: 'happy', mouth: 0 });
   } else if (t >= endAt) { // end card
@@ -317,7 +395,10 @@ export function draw(c, film, now) {
     while (i > 0 && t < cuts[i]) i--;
     const scene = script.scenes[i], local = t - cuts[i];
     const end = i + 1 < cuts.length ? cuts[i + 1] : speech;
-    if (film.story) {
+    if (film.announce) {
+      announceScene(c, film, scene, i, local, t, now);
+      caption(c, scene, local, end - cuts[i], 1715);
+    } else if (film.story) {
       storyScene(c, film, i, local, end - cuts[i], t, now);
       caption(c, scene, local, end - cuts[i], 1710);
     } else {

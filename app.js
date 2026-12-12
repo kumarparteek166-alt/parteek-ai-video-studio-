@@ -1,5 +1,5 @@
 import { writeScript, writeStory, speak, speakDialog, cleanScript } from './gemini.js';
-import { parseScript, parseStory, productScene, toText } from './script.js';
+import { parseScript, parseStory, parseAnnounce, productScene, toText } from './script.js';
 import { draw, timeScenes } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@ $('save').onclick = () => {
 $('forget').onclick = () => { $('key').value = ''; $('save').onclick(); say('API key deleted from this phone.'); };
 
 // ---- remember what was typed ----
-for (const id of ['own']) {
+for (const id of ['own', 'announce']) {
   $(id).value = localStorage.getItem('pvs-' + id) || '';
   $(id).oninput = () => localStorage.setItem('pvs-' + id, $(id).value);
 }
@@ -43,7 +43,12 @@ saved.slice(0, MAX_PRODUCTS).forEach(([n, i]) => addProduct(n, i));
 $('addproduct').onclick = () => addProduct();
 
 // ---- story mode and shop logo ----
-const showMode = () => { $('storybox').hidden = $('mode').value !== 'story'; };
+const showMode = () => {
+  const announce = $('mode').value === 'announce';
+  $('storybox').hidden = $('mode').value !== 'story';
+  $('announcebox').hidden = !announce; $('ownbox').hidden = announce;
+  $('topiclabel').textContent = announce ? 'शीर्षक (जैसे: लोहड़ी की शुभकामनाएँ)' : 'Topic (Hindi or English)';
+};
 for (const id of ['mode', 'episode']) {
   $(id).value = localStorage.getItem('pvs-' + id) || $(id).value;
   $(id).onchange = () => { localStorage.setItem('pvs-' + id, $(id).value); showMode(); };
@@ -162,9 +167,12 @@ const DEMO = {
 let busy = false;
 async function make(demo) {
   if (busy) return;
-  const cfg = settings(), topic = $('topic').value.trim(), own = $('own').value.trim();
+  const cfg = settings(), topic = $('topic').value.trim();
+  const announce = !demo && $('mode').value === 'announce';
+  const own = $(announce ? 'announce' : 'own').value.trim();
   const products = rows().map((r) => ({ name: r.querySelector('.pname').value.trim(), info: r.querySelector('.pinfo').value, file: r.querySelector('.pphoto').files[0] })).filter((p) => p.name);
   if (!demo && !cfg.key) { $('settings').open = true; return say('Add your Gemini API key in Settings, then press Save.'); }
+  if (announce && !own) return say('लोहान जी क्या बोलेंगे, वह लिखें।');
   if (!demo && !topic && !own) return say('Type a topic or your own script first.');
   busy = true; $('generate').disabled = $('demo').disabled = true;
   const audio = new AudioContext(); // created during the tap so Android allows sound
@@ -174,6 +182,7 @@ async function make(demo) {
     lock = await navigator.wakeLock?.request('screen').catch(() => null);
     say('1/3 Writing the Hindi script…');
     const script = demo ? cleanScript(DEMO)
+      : announce ? parseAnnounce(own)
       : story ? (own ? parseStory(own) : await writeStory(topic, cfg.key, episode))
       : own ? parseScript(own) : await writeScript(topic, cfg.key);
     if (!demo && products.length) {
@@ -184,6 +193,7 @@ async function make(demo) {
         items.push(item);
       }
       const at = own ? script.scenes.length : script.scenes.length - 1; // before Gemini's closing advice
+      for (const item of items) item.speaker = item.speaker || 'dukandar';
       script.scenes.splice(at, 0, ...items);
     }
     if (own && topic && !demo) script.title = topic; // shown as the heading
@@ -211,14 +221,16 @@ async function make(demo) {
       };
     }
     if (story) { film.lead = 0.8; film.duration = Math.max(61, speech + film.lead + 7); }
+    if (announce) { film.announce = true; film.lead = 2; film.duration = speech + film.lead + 5; }
     await document.fonts.ready;
     const blob = await record(film, voice, audio);
     await navigator.storage?.persist?.();
     await tx('readwrite', (s) => s.put({ id: Date.now(), title: (story ? `भाग ${episode}: ` : '') + (script.title || topic), duration: film.duration, blob }));
+    
     await showLibrary();
     if (story) { $('episode').value = episode + 1; $('episode').onchange(); }
     say('Done. Your video is in "My videos" below.' +
-      (duration > 90 ? ' Note: it is slightly longer than 90 s.' : '') +
+      (film.duration > 95 ? ' Note: it is longer than 90 s.' : '') +
       (blob.type.includes('mp4') ? '' : ' This browser could only save WEBM, not MP4. Update Chrome.'));
   } catch (e) {
     say('Failed: ' + e.message);

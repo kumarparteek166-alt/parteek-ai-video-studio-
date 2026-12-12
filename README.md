@@ -35,6 +35,9 @@ Never put the key in a GitHub file or send it in a chat.
 Type a topic and tap "पहले स्क्रिप्ट दिखाएँ". Edit the text in the script box, then tap Generate video.
 The box keeps the script, so clear it before using a new topic with Generate video directly.
 
+## Festival greetings and offers
+Choose "त्योहार शुभकामनाएँ / दुकान का ऑफ़र", type a heading and what Lohan ji should say. He walks out of the shop and says it.
+
 ## Story series and logo
 - Choose the story mode. Rampal (farmer) is drawn in his field, walks to the shop and asks Lohan ji (shopkeeper).
   Both are full-body 2D characters drawn by cast.js, based on character-reference.png.
