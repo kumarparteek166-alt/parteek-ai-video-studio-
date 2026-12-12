@@ -167,14 +167,35 @@ function lips(c, img, mouth, open) {
   c.restore();
 }
 
-function character(c, img, mouth, x, bottom, width, talking, level, t) {
+// Joints in artwork pixels, and how far each part turns.
+const RIGS = {
+  ramu: { elbow: [70, 746], neck: [430, 456], swing: 0.09, eyes: [[403, 282, 31, 27], [511, 280, 29, 26]], lid: '#fbb274', blink: 0 },
+  dukandar: { elbow: [140, 640], neck: [410, 300], swing: 0.11, eyes: [[318, 130, 22, 18], [423, 145, 22, 18]], lid: '#fdbf86', blink: 1.7 },
+};
+function joint(c, [x, y], angle, paint) {
+  c.save(); c.translate(x, y); c.rotate(angle); c.translate(-x, -y); paint(); c.restore();
+}
+
+function character(c, art, rig, mouth, x, bottom, width, talking, level, t) {
+  const img = art.base;
   const h = img.height * (width / img.width);
   c.save(); c.translate(x, bottom);
   if (talking) { c.translate(0, -level * 16); c.rotate(Math.sin(t * 5) * 0.012); c.scale(1.04, 1.04 + level * 0.012); }
   else c.scale(0.95, 0.95 + Math.sin(t * 2 + x) * 0.003);
-  c.drawImage(img, -width / 2, -h, width, h);
   c.translate(-width / 2, -h); c.scale(width / img.width, width / img.width);
-  lips(c, img, mouth, talking ? Math.max(0.15, Math.min(1.1, 0.12 + level)) : 0.15);
+  c.drawImage(img, 0, 0);
+  // Hands beat time while speaking; the head nods while speaking or listening.
+  const hand = talking ? Math.sin(t * 4.2) * rig.swing + Math.sin(t * 7.3) * rig.swing * 0.35 : Math.sin(t * 1.4) * 0.015;
+  const head = talking ? Math.sin(t * 2.7) * 0.035 + level * 0.02 : Math.max(0, Math.sin(t * 1.9)) ** 6 * 0.03;
+  joint(c, rig.elbow, hand, () => c.drawImage(art.hand, 0, 0));
+  joint(c, rig.neck, head, () => {
+    c.drawImage(art.head, 0, 0);
+    lips(c, art.head, mouth, talking ? Math.max(0.15, Math.min(1.1, 0.12 + level)) : 0.15);
+    if ((t + rig.blink) % 3.6 < 0.14) for (const [ex, ey, rx, ry] of rig.eyes) {
+      c.fillStyle = rig.lid; c.beginPath(); c.ellipse(ex, ey, rx, ry, 0, 0, 7); c.fill();
+      c.strokeStyle = '#3a1d10'; c.lineWidth = 5; c.beginPath(); c.moveTo(ex - rx + 3, ey + 3); c.quadraticCurveTo(ex, ey + ry * 0.7, ex + rx - 3, ey + 3); c.stroke();
+    }
+  });
   c.restore();
 }
 
@@ -187,8 +208,8 @@ function cast(c, film, talker, level, t) {
   const walk = film.lead ? clamp(t / film.lead) : 1; // Rampal walks into the shop
   const rx = -280 + 555 * walk, bounce = walk < 1 ? Math.abs(Math.sin(t * 9)) * 22 : 0;
   const r = talker === 'ramu', d = talker === 'dukandar';
-  character(c, film.cast.ramu, MOUTHS.ramu, rx, 1692 - bounce, 530, r, r ? level : 0, t);
-  character(c, film.cast.dukandar, MOUTHS.dukandar, 805, 1482, 540, d, d ? level : 0, t);
+  character(c, film.cast.ramu, RIGS.ramu, MOUTHS.ramu, rx, 1692 - bounce, 530, r, r ? level : 0, t);
+  character(c, film.cast.dukandar, RIGS.dukandar, MOUTHS.dukandar, 805, 1482, 540, d, d ? level : 0, t);
   round(c, 540, 1470, 540, 222, 14, '#c98d45'); round(c, 525, 1466, 570, 34, 10, '#f2bd70');
   textBlock(c, 'PARTEEK TRADING COMPANY', 810, 1545, 490, 32, '#fff', 1, 900);
   textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', 810, 1593, 490, 30, '#fff', 1);
@@ -219,7 +240,9 @@ function storyScene(c, film, scene, local, t) {
     textBlock(c, scene.name, 540, 790, 900, 48, '#fff', 1, 900);
   } else if (scene.points.length) points(c, scene.points, local, 420);
   else icon(c, scene.icon, 540, 600, 0.85 * pop(local / 0.6) || 0.01, local);
+  c.save(); camera(c, film, t);
   cast(c, film, t >= 0 && t < film.speech ? scene.speaker : '', t >= 0 && film.level ? film.level(t) : 0, t + (film.lead || 0));
+  c.restore();
 }
 
 function logoBadge(c, img, x, y, r) {
@@ -263,11 +286,21 @@ function shop(c) {
   c.fillStyle = '#8d6549'; for (let x = 0; x < W; x += 180) c.fillRect(x, 1640, 6, H - 1640);
 }
 
+function camera(c, film, t) {
+  const { cuts, script } = film;
+  let i = cuts.length - 1;
+  while (i > 0 && t < cuts[i]) i--;
+  const focus = (n) => (script.scenes[n].speaker === 'ramu' ? 330 : 750);
+  const from = i ? focus(i - 1) : 540;
+  const x = from + (focus(i) - from) * ease((t - cuts[i]) / 0.9);
+  c.translate(x, 1300); c.scale(1.07, 1.07); c.translate(-x, -1300);
+}
+
 export function draw(c, film, now) {
   const { script, cuts, speech, duration, phone, scale } = film;
   const t = now - (film.lead || 0); // time on the voice track
   c.setTransform(scale, 0, 0, scale, 0, 0);
-  if (film.story) shop(c); else background(c, now);
+  if (film.story) { c.save(); camera(c, film, t); shop(c); c.restore(); } else background(c, now);
   if (t >= speech + 0.4) { // end card
     const a = ease((t - speech - 0.4) / 0.8);
     c.globalAlpha = a;

@@ -31,8 +31,8 @@ Never put the key in a GitHub file or send it in a chat.
 - Product: add a name, up to 3 points and a photo. It appears as its own scene and is spoken aloud.
 
 ## Story series and logo
-- Choose the story mode for Rampal (farmer) and Lohan ji (shopkeeper) talking. Their artwork is rampal.webp and lohan.webp,
-  cut from character-reference.png. Replace those two files to change the look. The episode number goes up after each video.
+- Choose the story mode for Rampal (farmer) and Lohan ji (shopkeeper) talking. Each is drawn from three layers (body, head, hand),
+  cut from character-reference.png, so the head, hand and lips can move. The episode number goes up after each video.
 - In each episode Rampal walks into the shop, asks a question and Lohan ji answers. Their lips move with the voice.
 - Your own story: start every line with "रामपाल:" or "लोहान जी:".
 - Add your shop logo in Settings. It is remembered on this phone.

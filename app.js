@@ -188,7 +188,8 @@ async function make(demo) {
     if (story) {
       const load = async (src) => { const img = new Image(); img.src = src; await img.decode(); return img; };
       film.lead = 2.5; film.duration += film.lead;
-      film.cast = { ramu: await load('rampal.webp'), dukandar: await load('lohan.webp') };
+      const layers = async (n) => ({ base: await load(n + '-base.webp'), head: await load(n + '-head.webp'), hand: await load(n + '-hand.webp') });
+      film.cast = { ramu: await layers('rampal'), dukandar: await layers('lohan') };
     }
     await document.fonts.ready;
     const blob = await record(film, voice, audio);
