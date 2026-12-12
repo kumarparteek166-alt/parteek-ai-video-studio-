@@ -1,0 +1,21 @@
+// The user's own script and product. Their words are used as written.
+const WORDS = [['water', /पानी|सिंचाई/], ['pest', /कीट|रोग|इल्ली|कीड़/], ['fertilizer', /खाद|उर्वरक|यूरिया|डीएपी/], ['seed', /बीज|बुवाई|बुआई/],
+  ['soil', /मिट्टी/], ['weather', /मौसम|बारिश/], ['money', /भाव|कीमत|रुपय|मुनाफ|₹/], ['tractor', /ट्रैक्टर|जुताई/], ['sun', /धूप|गर्मी/]];
+const iconFor = (text) => WORDS.find(([, re]) => re.test(text))?.[0] || 'crop';
+const isPoint = (l) => /^[-•*]/.test(l);
+
+export function parseScript(text) {
+  const scenes = text.split(/\n\s*\n/).map((block) => block.split('\n').map((l) => l.trim()).filter(Boolean)).filter((b) => b.length).map((lines) => {
+    const [heading, ...rest] = lines;
+    const points = rest.filter(isPoint).map((l) => l.slice(1).trim()).slice(0, 3);
+    const narration = rest.filter((l) => !isPoint(l)).join(' ') || [heading, ...points].join('। ');
+    return { heading, narration, points, icon: iconFor(heading + ' ' + narration) };
+  });
+  if (!scenes.length) throw new Error('स्क्रिप्ट खाली है।');
+  return { title: scenes[0].heading.slice(0, 80), scenes };
+}
+
+export function productScene(name, info, photo) {
+  const points = info.split('\n').map((l) => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean).slice(0, 3);
+  return { heading: name, narration: [name, ...points].join('। ') + '।', points, icon: iconFor(info), photo };
+}

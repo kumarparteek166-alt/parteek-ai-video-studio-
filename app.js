@@ -1,4 +1,5 @@
 import { writeScript, speak, cleanScript } from './gemini.js';
+import { parseScript, productScene } from './script.js';
 import { draw, timeScenes } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,6 +14,12 @@ $('save').onclick = () => {
   $('settings').open = false; say('Settings saved on this phone.');
 };
 $('forget').onclick = () => { $('key').value = ''; $('save').onclick(); say('API key deleted from this phone.'); };
+
+// ---- remember what was typed ----
+for (const id of ['own', 'pname', 'pinfo']) {
+  $(id).value = localStorage.getItem('pvs-' + id) || '';
+  $(id).oninput = () => localStorage.setItem('pvs-' + id, $(id).value);
+}
 
 // ---- library (IndexedDB) ----
 const db = new Promise((ok, no) => {
@@ -113,24 +120,31 @@ const DEMO = {
 let busy = false;
 async function make(demo) {
   if (busy) return;
-  const cfg = settings(), topic = $('topic').value.trim();
+  const cfg = settings(), topic = $('topic').value.trim(), own = $('own').value.trim(), pname = $('pname').value.trim();
   if (!demo && !cfg.key) { $('settings').open = true; return say('Add your Gemini API key in Settings, then press Save.'); }
-  if (!demo && !topic) return say('Type a topic first.');
+  if (!demo && !topic && !own) return say('Type a topic or your own script first.');
   busy = true; $('generate').disabled = $('demo').disabled = true;
   const audio = new AudioContext(); // created during the tap so Android allows sound
   let lock;
   try {
     lock = await navigator.wakeLock?.request('screen').catch(() => null);
     say('1/3 Writing the Hindi script…');
-    const script = demo ? cleanScript(DEMO) : await writeScript(topic, cfg.key);
+    const script = demo ? cleanScript(DEMO) : own ? parseScript(own) : await writeScript(topic, cfg.key);
+    if (!demo && pname) {
+      const file = $('pphoto').files[0];
+      const photo = file ? await createImageBitmap(file) : null;
+      const at = own ? script.scenes.length : script.scenes.length - 1; // before Gemini's closing advice
+      script.scenes.splice(at, 0, productScene(pname, $('pinfo').value, photo));
+    }
     let voice = null;
     if (!demo) {
       say('2/3 Creating the Hindi voice… (can take a minute)');
       voice = await speak(script.scenes.map((s) => s.narration).join('\n\n'), cfg.voice || 'Charon', cfg.key, audio);
-      if (voice.duration > 105) throw new Error(`The voice came out ${Math.round(voice.duration)} s, too long for a 90 s video. Try again.`);
+      if (voice.duration > (own ? 180 : 110)) throw new Error(`The voice came out ${Math.round(voice.duration)} s, too long. ${own ? 'Shorten your script.' : 'Try again.'}`);
     }
     const speech = voice ? voice.duration : 56;
-    const duration = Math.min(Math.max(speech + 4, 61), Math.max(90, speech + 1));
+    // Your own script keeps its natural length; topic videos are held to at least 60 s.
+    const duration = own && !demo ? speech + 4 : Math.min(Math.max(speech + 4, 61), Math.max(90, speech + 1));
     const cuts = timeScenes(script.scenes, speech, voice?.getChannelData(0), voice?.sampleRate);
     const film = { script, cuts, speech, duration, phone: cfg.phone || '', scale: Number(cfg.res) || 1 };
     await document.fonts.ready;

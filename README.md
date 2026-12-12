@@ -25,6 +25,11 @@ Never put the key in a GitHub file or send it in a chat.
 1. Tap "Test render without API key". Wait about one minute. A silent video should appear in My videos.
 2. Type a topic and tap Generate video. Listen to it fully before posting and check the farming advice.
 
+## Your own script and product
+- Script box: a blank line starts a new scene. The first line of a scene is its heading. Lines starting with "-" are shown on screen.
+  The other lines are spoken. About 150 words gives a 60 s video.
+- Product: add a name, up to 3 points and a photo. It appears as its own scene and is spoken aloud.
+
 ## Good to know
 - Recording takes as long as the video (60-90 s). Keep the app open and the screen on.
 - Videos are stored only on this phone. Clearing Chrome's site data deletes them, so use Download or Share

@@ -175,7 +175,13 @@ export function draw(c, film, t) {
     textBlock(c, scene.heading, 540, 345, 880, 70, '#fff');
     c.restore();
     const s = pop(local / 0.7);
-    if (s > 0.01) icon(c, scene.icon, 540, 670, s, local);
+    if (scene.photo) {
+      const img = scene.photo, fit = Math.min(780 / img.width, 340 / img.height) * Math.min(s, 1.05);
+      c.globalAlpha = ease(local / 0.4);
+      round(c, 120, 495, 840, 375, 36, '#fffdf4');
+      c.drawImage(img, 540 - img.width * fit / 2, 682 - img.height * fit / 2, img.width * fit, img.height * fit);
+      c.globalAlpha = 1;
+    } else if (s > 0.01) icon(c, scene.icon, 540, 670, s, local);
     scene.points.forEach((p, n) => {
       const a = ease((local - 0.8 - n * 0.7) / 0.5);
       const y = 890 + n * 170;
