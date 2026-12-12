@@ -185,6 +185,10 @@ async function make(demo) {
         return Math.min(1, (sum / n) * 7);
       };
     }
+    if (story) {
+      const load = async (src) => { const img = new Image(); img.src = src; await img.decode(); return img; };
+      film.cast = { ramu: await load('rampal.webp'), dukandar: await load('lohan.webp') };
+    }
     await document.fonts.ready;
     const blob = await record(film, voice, audio);
     await navigator.storage?.persist?.();

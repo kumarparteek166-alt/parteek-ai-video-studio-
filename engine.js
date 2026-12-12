@@ -146,37 +146,29 @@ function icon(c, name, x, y, s, t) {
   c.restore();
 }
 
-function character(c, who, x, talking, mouth, t) {
-  const ramu = who === 'ramu';
-  c.save(); c.translate(x, 1590 + Math.sin(t * 2 + (ramu ? 0 : 2)) * 5); const s = talking ? 1.08 : 0.96; c.scale(s, s);
-  // legs, body, arms
-  round(c, -75, -190, 62, 200, 24, ramu ? '#f5f0e1' : '#37474f'); round(c, 13, -190, 62, 200, 24, ramu ? '#f5f0e1' : '#37474f');
-  c.lineCap = 'round'; c.lineWidth = 46; c.strokeStyle = ramu ? '#fafafa' : '#1976d2';
-  const wave = talking ? Math.sin(t * 6) * 30 : 0;
-  c.beginPath(); c.moveTo(-95, -390); c.lineTo(-155, -250); c.moveTo(95, -390); c.lineTo(160, -270 - (talking ? 70 : 0) + wave); c.stroke();
-  circle(c, -155, -245, 27, '#c68642'); circle(c, 160, -270 - (talking ? 75 : 0) + wave, 27, '#c68642');
-  round(c, -115, -440, 230, 290, 70, ramu ? '#fafafa' : '#1976d2');
-  if (ramu) { c.strokeStyle = '#2e7d32'; c.lineWidth = 36; c.beginPath(); c.moveTo(-70, -420); c.lineTo(45, -210); c.stroke(); }
-  else { round(c, -75, -340, 150, 190, 24, '#ffb300'); }
-  // head
-  circle(c, 0, -540, 115, '#c68642');
-  if (ramu) {
-    c.fillStyle = '#e65100'; c.beginPath(); c.ellipse(0, -628, 130, 62, 0, 0, 7); c.fill(); circle(c, 30, -680, 40, '#fb8c00');
-    c.strokeStyle = '#ffb74d'; c.lineWidth = 9; c.beginPath(); c.moveTo(-115, -620); c.quadraticCurveTo(0, -690, 115, -615); c.stroke();
-  } else {
-    c.fillStyle = '#212121'; c.beginPath(); c.arc(0, -565, 117, Math.PI, 0); c.quadraticCurveTo(0, -620, -117, -565); c.fill();
-    c.strokeStyle = '#263238'; c.lineWidth = 8;
-    for (const d of [-42, 42]) { c.beginPath(); c.arc(d, -545, 30, 0, 7); c.stroke(); }
-    c.beginPath(); c.moveTo(-12, -545); c.lineTo(12, -545); c.stroke();
-  }
-  const blink = (t + (ramu ? 0 : 1.7)) % 4 < 0.13;
-  for (const d of [-42, 42]) { c.fillStyle = '#1b1b1b'; c.beginPath(); c.ellipse(d, -545, 11, blink ? 2 : 14, 0, 0, 7); c.fill(); }
-  c.fillStyle = '#5d1a12'; c.beginPath(); c.ellipse(0, -475, 30, 6 + mouth * 26, 0, 0, 7); c.fill();
-  c.strokeStyle = ramu ? '#3e2723' : '#212121'; c.lineWidth = 16;
-  c.beginPath(); c.moveTo(-52, -486); c.quadraticCurveTo(0, -522, 52, -486); c.stroke();
-  round(c, -110, 30, 220, 62, 31, talking ? '#ffb300' : '#0b2118dd');
-  textBlock(c, ramu ? 'रामू' : 'दुकानदार', 0, 62, 200, 38, talking ? '#1c1400' : '#fff', 1);
+// The two series characters are fixed artwork from the reference poster, so they never change.
+function character(c, img, name, x, bottom, width, talking, level, t) {
+  const h = img.height * (width / img.width);
+  c.save(); c.translate(x, bottom);
+  if (talking) { c.translate(0, -level * 16); c.rotate(Math.sin(t * 5) * 0.012); c.scale(1.04, 1.04 + level * 0.012); }
+  else c.scale(0.95, 0.95 + Math.sin(t * 2 + x) * 0.003);
+  c.drawImage(img, -width / 2, -h, width, h);
   c.restore();
+}
+
+function nameTag(c, name, x, talking) {
+  round(c, x - 140, 1628, 280, 66, 33, talking ? '#ffb300' : '#0b2118ee');
+  textBlock(c, name, x, 1662, 250, 38, talking ? '#1c1400' : '#fff', 1);
+}
+
+function cast(c, film, talker, level, t) {
+  const r = talker === 'ramu', d = talker === 'dukandar';
+  character(c, film.cast.ramu, 'रामपाल', 275, 1692, 530, r, r ? level : 0, t);
+  character(c, film.cast.dukandar, 'लोहान जी', 805, 1482, 540, d, d ? level : 0, t);
+  round(c, 540, 1470, 540, 222, 14, '#c98d45'); round(c, 525, 1466, 570, 34, 10, '#f2bd70');
+  textBlock(c, 'PARTEEK TRADING COMPANY', 810, 1545, 490, 32, '#fff', 1, 900);
+  textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', 810, 1593, 490, 30, '#fff', 1);
+  nameTag(c, 'रामपाल', 275, r); nameTag(c, 'लोहान जी', 810, d);
 }
 
 function points(c, list, local, y0) {
@@ -199,14 +191,11 @@ function storyScene(c, film, scene, local, t) {
   round(c, 60, 215, 960, 150, 40, '#0b2118f2');
   textBlock(c, scene.heading || film.script.title, 540, 292, 880, 54, '#fff');
   if (scene.photo) {
-    photoCard(c, scene.photo, 390, 420, 1);
-    textBlock(c, scene.name, 540, 850, 900, 52, '#fff', 1, 900);
+    photoCard(c, scene.photo, 390, 360, 1);
+    textBlock(c, scene.name, 540, 790, 900, 48, '#fff', 1, 900);
   } else if (scene.points.length) points(c, scene.points, local, 420);
   else icon(c, scene.icon, 540, 600, 0.85 * pop(local / 0.6) || 0.01, local);
-  const talker = t < film.speech ? scene.speaker : '';
-  const mouth = film.level ? film.level(t) : 0;
-  character(c, 'ramu', 270, talker === 'ramu', talker === 'ramu' ? mouth : 0, t);
-  character(c, 'dukandar', 810, talker === 'dukandar', talker === 'dukandar' ? mouth : 0, t);
+  cast(c, film, t < film.speech ? scene.speaker : '', film.level ? film.level(t) : 0, t);
 }
 
 function logoBadge(c, img, x, y, r) {
@@ -242,7 +231,8 @@ export function draw(c, film, t) {
     else icon(c, 'crop', 540, 730, 0.9, t - speech);
     textBlock(c, 'PARTEEK TRADING COMPANY', 540, 970, 840, 66, '#ffd54a', 2, 900);
     textBlock(c, 'किसान की तरक्की, हमारी प्राथमिकता', 540, 1120, 820, 46, '#fff');
-    if (phone) textBlock(c, '📞 ' + phone, 540, 1220, 820, 46, '#fff', 1);
+    textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', 540, 1190, 820, 40, '#ffd54a', 1);
+    if (phone) textBlock(c, '📞 ' + phone, 540, 1250, 820, 42, '#fff', 1);
     c.globalAlpha = 1;
   } else {
     let i = cuts.length - 1;
@@ -280,6 +270,6 @@ export function draw(c, film, t) {
     }
   }
   brand(c, phone, film.logo);
-  if (film.episode) { round(c, 830, 170, 190, 44, 22, '#e65100'); textBlock(c, 'भाग ' + film.episode, 925, 193, 170, 28, '#fff', 1); }
+  if (film.episode) { round(c, 590, 170, 430, 44, 22, '#e65100'); textBlock(c, 'किसान ज्ञान श्रृंखला · भाग ' + film.episode, 805, 193, 400, 27, '#fff', 1); }
   c.fillStyle = '#ffb300'; c.fillRect(0, 0, W * clamp(t / duration), 12);
 }

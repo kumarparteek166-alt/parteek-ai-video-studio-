@@ -94,7 +94,8 @@ export async function decodeAudio({ data, mimeType = '' }, ctx) {
 
 export async function writeStory(topic, key, episode) {
   const prompt = `Write episode ${episode} of a Hindi series by PARTEEK TRADING COMPANY. Two recurring characters talk:
-ramu (a curious farmer) and dukandar (a friendly, honest agriculture shopkeeper).
+speaker "ramu" is Rampal (रामपाल), a curious farmer aged 30-40 who asks about his problems;
+speaker "dukandar" is Lohan ji (लोहान जी), the friendly, honest agriculture shopkeeper who explains medicines, fertiliser, pests and farming methods.
 Topic: ${topic}
 Rules:
 - Natural spoken Hindi in Devanagari script.
@@ -120,7 +121,7 @@ export async function speakDialog(turns, voices, key, ctx) {
   const speakerVoiceConfigs = Object.keys(name).map((k) => ({ speaker: name[k], voiceConfig: { prebuiltVoiceConfig: { voiceName: voices[k] } } }));
   const data = await call(TTS_MODELS, key, (model) => ({
     contents: [{ role: 'user', parts: model.startsWith('gemini-3.8')
-      ? turns.map((t) => ({ text: t.narration, speech_metadata: { speaker: name[t.speaker] } }))
+      ? turns.map((t) => ({ text: t.narration, speech_metadata: { speaker: name[t.speaker], style: t.speaker === 'ramu' ? 'simple, rural, friendly Hindi farmer' : 'clear, knowledgeable, confident Hindi advisor' } }))
       : [{ text: turns.map((t) => `${name[t.speaker]}: ${t.narration}`).join('\n') }] }],
     generationConfig: { responseModalities: ['AUDIO'], speechConfig: { multiSpeakerVoiceConfig: { speakerVoiceConfigs } } },
   }));

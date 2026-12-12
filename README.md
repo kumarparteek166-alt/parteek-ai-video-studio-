@@ -31,8 +31,9 @@ Never put the key in a GitHub file or send it in a chat.
 - Product: add a name, up to 3 points and a photo. It appears as its own scene and is spoken aloud.
 
 ## Story series and logo
-- Choose the story mode for Ramu (farmer) and the shopkeeper talking. The episode number goes up after each video.
-- Your own story: start every line with "रामू:" or "दुकानदार:".
+- Choose the story mode for Rampal (farmer) and Lohan ji (shopkeeper) talking. Their artwork is rampal.webp and lohan.webp,
+  cut from character-reference.png. Replace those two files to change the look. The episode number goes up after each video.
+- Your own story: start every line with "रामपाल:" or "लोहान जी:".
 - Add your shop logo in Settings. It is remembered on this phone.
 
 ## Good to know

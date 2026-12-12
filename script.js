@@ -23,10 +23,10 @@ export function productScene(name, info, photo) {
 export function parseStory(text) {
   const scenes = [];
   for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
-    const m = /^(रामू|किसान|ramu|दुकानदार|dukandar|dukaandar)\s*[:：-]\s*(.+)$/i.exec(line);
+    const m = /^(रामपाल|रामू|किसान|rampal|दुकानदार|लोहान(?:\s*जी)?|lohan(?:\s*ji)?)\s*[:：-]\s*(.+)$/i.exec(line);
     const last = scenes[scenes.length - 1];
-    if (m) scenes.push({ speaker: /दुकान|duka/i.test(m[1]) ? 'dukandar' : 'ramu', narration: m[2], points: [], heading: '' });
-    else if (!last) throw new Error('कहानी की पहली लाइन "रामू:" या "दुकानदार:" से शुरू करें।');
+    if (m) scenes.push({ speaker: /दुकान|लोहान|lohan/i.test(m[1]) ? 'dukandar' : 'ramu', narration: m[2], points: [], heading: '' });
+    else if (!last) throw new Error('कहानी की पहली लाइन "रामपाल:" या "लोहान जी:" से शुरू करें।');
     else if (isPoint(line)) { if (last.points.length < 2) last.points.push(line.slice(1).trim()); }
     else last.narration += ' ' + line;
   }
