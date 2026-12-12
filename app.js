@@ -1,0 +1,154 @@
+import { writeScript, speak, cleanScript } from './gemini.js';
+import { draw, timeScenes } from './engine.js';
+
+const $ = (id) => document.getElementById(id);
+const settings = () => JSON.parse(localStorage.getItem('pvs') || '{}');
+const say = (msg, p) => { $('status').textContent = msg; $('bar').hidden = p === undefined; if (p !== undefined) $('bar').value = p; };
+
+// ---- settings ----
+for (const [k, v] of Object.entries(settings())) if ($(k)) $(k).value = v;
+if (!settings().key) $('settings').open = true;
+$('save').onclick = () => {
+  localStorage.setItem('pvs', JSON.stringify({ key: $('key').value.trim(), voice: $('voice').value, phone: $('phone').value.trim(), res: $('res').value }));
+  $('settings').open = false; say('Settings saved on this phone.');
+};
+$('forget').onclick = () => { $('key').value = ''; $('save').onclick(); say('API key deleted from this phone.'); };
+
+// ---- library (IndexedDB) ----
+const db = new Promise((ok, no) => {
+  const r = indexedDB.open('pvs', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('videos', { keyPath: 'id' });
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const tx = async (mode, fn) => {
+  const d = await db;
+  return new Promise((ok, no) => {
+    const t = d.transaction('videos', mode), r = fn(t.objectStore('videos'));
+    t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error);
+  });
+};
+let urls = [];
+async function showLibrary() {
+  const all = (await tx('readonly', (s) => s.getAll())).sort((a, b) => b.id - a.id);
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  $('library').textContent = all.length ? '' : 'No videos yet.';
+  for (const item of all) {
+    const box = document.createElement('div');
+    const url = URL.createObjectURL(item.blob); urls.push(url);
+    const ext = item.blob.type.includes('mp4') ? 'mp4' : 'webm';
+    const name = `parteek-${item.id}.${ext}`;
+    const title = document.createElement('p');
+    title.textContent = `${item.title} · ${Math.round(item.duration)}s · ${(item.blob.size / 1e6).toFixed(1)} MB · ${ext.toUpperCase()}`;
+    const video = Object.assign(document.createElement('video'), { src: url, controls: true, playsInline: true, preload: 'metadata' });
+    const row = Object.assign(document.createElement('div'), { className: 'row' });
+    const button = (label, fn) => row.append(Object.assign(document.createElement('button'), { textContent: label, onclick: fn }));
+    button('Share', async () => {
+      const file = new File([item.blob], name, { type: item.blob.type.split(';')[0] });
+      if (!navigator.canShare?.({ files: [file] })) return say('Sharing is not supported here. Use Download.');
+      await navigator.share({ files: [file], title: item.title }).catch(() => {});
+    });
+    button('Download', () => Object.assign(document.createElement('a'), { href: url, download: name }).click());
+    button('Delete', async () => { if (confirm('Delete this video?')) { await tx('readwrite', (s) => s.delete(item.id)); showLibrary(); } });
+    box.append(title, video, row); $('library').append(box);
+  }
+}
+
+// ---- recording ----
+function pickType() {
+  return ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+    .find((t) => MediaRecorder.isTypeSupported(t));
+}
+
+async function record(film, voice, audio) {
+  const canvas = $('stage');
+  canvas.width = Math.round(1080 * film.scale); canvas.height = Math.round(1920 * film.scale);
+  canvas.hidden = false;
+  const c = canvas.getContext('2d');
+  draw(c, film, 0);
+  const out = audio.createMediaStreamDestination();
+  // A silent source keeps the audio track alive for the whole video.
+  const silence = audio.createConstantSource(), mute = audio.createGain();
+  mute.gain.value = 0; silence.connect(mute).connect(out); silence.start();
+  const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...out.stream.getAudioTracks()]);
+  const type = pickType();
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128e3 });
+  const chunks = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const stopped = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = (e) => no(e.error); });
+  await audio.resume();
+  rec.start(1000);
+  const start = audio.currentTime + 0.1;
+  if (voice) { const src = audio.createBufferSource(); src.buffer = voice; src.connect(out); src.start(start); }
+  let failed = null;
+  const onHide = () => { if (document.hidden) failed = 'Recording stopped because the app went to the background. Keep it open and try again.'; };
+  document.addEventListener('visibilitychange', onHide);
+  await new Promise((done) => {
+    const timer = setInterval(() => {
+      const t = Math.max(0, audio.currentTime - start);
+      if (failed || t >= film.duration) { clearInterval(timer); done(); return; }
+      draw(c, film, t);
+      say(`Recording ${Math.floor(t)} / ${Math.round(film.duration)} s. Keep this screen open.`, t / film.duration);
+    }, 1000 / 30);
+  });
+  rec.stop(); await stopped;
+  silence.stop(); stream.getTracks().forEach((x) => x.stop());
+  document.removeEventListener('visibilitychange', onHide);
+  canvas.hidden = true;
+  if (failed) throw new Error(failed);
+  return new Blob(chunks, { type });
+}
+
+const DEMO = {
+  title: 'Test video (no voice)',
+  scenes: [
+    ['गेहूं की पहली सिंचाई', 'water', ['सही समय चुनें', 'खेत की नमी देखें']],
+    ['मिट्टी की जांच', 'soil', ['नमूना लें', 'रिपोर्ट के अनुसार काम करें']],
+    ['मौसम पर नज़र', 'weather', ['बारिश का अनुमान देखें', 'तेज़ हवा में सिंचाई टालें']],
+    ['पानी की बचत', 'water', ['हल्की सिंचाई करें', 'जलभराव से बचें']],
+    ['कीट निगरानी', 'pest', ['खेत रोज़ देखें', 'विशेषज्ञ से पूछें']],
+    ['सलाह ज़रूर लें', 'crop', ['कृषि विशेषज्ञ से संपर्क करें', 'लेबल पढ़ें']],
+  ].map(([heading, icon, points]) => ({ heading, icon, points, narration: points.join('। ') + '। यह केवल परीक्षण वीडियो है।' })),
+};
+
+let busy = false;
+async function make(demo) {
+  if (busy) return;
+  const cfg = settings(), topic = $('topic').value.trim();
+  if (!demo && !cfg.key) { $('settings').open = true; return say('Add your Gemini API key in Settings, then press Save.'); }
+  if (!demo && !topic) return say('Type a topic first.');
+  busy = true; $('generate').disabled = $('demo').disabled = true;
+  const audio = new AudioContext(); // created during the tap so Android allows sound
+  let lock;
+  try {
+    lock = await navigator.wakeLock?.request('screen').catch(() => null);
+    say('1/3 Writing the Hindi script…');
+    const script = demo ? cleanScript(DEMO) : await writeScript(topic, cfg.key);
+    let voice = null;
+    if (!demo) {
+      say('2/3 Creating the Hindi voice… (can take a minute)');
+      voice = await speak(script.scenes.map((s) => s.narration).join('\n\n'), cfg.voice || 'Charon', cfg.key, audio);
+      if (voice.duration > 105) throw new Error(`The voice came out ${Math.round(voice.duration)} s, too long for a 90 s video. Try again.`);
+    }
+    const speech = voice ? voice.duration : 56;
+    const duration = Math.min(Math.max(speech + 4, 61), Math.max(90, speech + 1));
+    const cuts = timeScenes(script.scenes, speech, voice?.getChannelData(0), voice?.sampleRate);
+    const film = { script, cuts, speech, duration, phone: cfg.phone || '', scale: Number(cfg.res) || 1 };
+    await document.fonts.ready;
+    const blob = await record(film, voice, audio);
+    await navigator.storage?.persist?.();
+    await tx('readwrite', (s) => s.put({ id: Date.now(), title: script.title || topic, duration, blob }));
+    await showLibrary();
+    say('Done. Your video is in "My videos" below.' +
+      (duration > 90 ? ' Note: it is slightly longer than 90 s.' : '') +
+      (blob.type.includes('mp4') ? '' : ' This browser could only save WEBM, not MP4. Update Chrome.'));
+  } catch (e) {
+    say('Failed: ' + e.message);
+  } finally {
+    lock?.release?.(); audio.close(); $('stage').hidden = true;
+    busy = false; $('generate').disabled = $('demo').disabled = false;
+  }
+}
+$('generate').onclick = () => make(false);
+$('demo').onclick = () => make(true);
+showLibrary().catch((e) => say('Could not open the video library: ' + e.message));
+navigator.serviceWorker?.register('sw.js');

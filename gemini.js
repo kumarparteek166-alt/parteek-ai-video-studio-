@@ -1,0 +1,92 @@
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const TEXT_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flash'];
+const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview'];
+export const ICONS = ['crop', 'seed', 'water', 'sun', 'soil', 'pest', 'fertilizer', 'money', 'tractor', 'weather'];
+
+async function call(models, key, bodyFor) {
+  let last;
+  for (const model of models) {
+    const res = await fetch(`${BASE}${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(bodyFor(model)),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return data;
+    last = `Gemini error ${res.status} (${model}): ${data.error?.message || res.statusText}`;
+    // A bad key fails on every model, so stop. Otherwise try the next model.
+    if (res.status === 401 || res.status === 403 || /api key/i.test(data.error?.message || '')) break;
+  }
+  throw new Error(last);
+}
+
+const str = { type: 'STRING' };
+const SCHEMA = {
+  type: 'OBJECT', required: ['title', 'scenes'],
+  properties: {
+    title: str,
+    scenes: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT', required: ['heading', 'narration', 'icon', 'points'],
+        properties: { heading: str, narration: str, icon: { type: 'STRING', enum: ICONS }, points: { type: 'ARRAY', items: str } },
+      },
+    },
+  },
+};
+
+export function cleanScript(s) {
+  if (!s || !Array.isArray(s.scenes) || s.scenes.length < 3) throw new Error('Gemini returned an incomplete script. Try again.');
+  return {
+    title: String(s.title || '').slice(0, 80),
+    scenes: s.scenes.slice(0, 9).map((c) => ({
+      heading: String(c.heading || '').slice(0, 60),
+      narration: String(c.narration || '').trim(),
+      icon: ICONS.includes(c.icon) ? c.icon : 'crop',
+      points: (Array.isArray(c.points) ? c.points : []).slice(0, 3).map((p) => String(p).slice(0, 60)),
+    })),
+  };
+}
+
+export async function writeScript(topic, key) {
+  const prompt = `You write scripts for Indian farmers, for a vertical infographic video by PARTEEK TRADING COMPANY.
+Topic: ${topic}
+Rules:
+- Simple spoken Hindi in Devanagari script.
+- 7 scenes. Narration totals 140 to 170 words, so speech lasts 60 to 80 seconds.
+- Scene 1 is a hook. Scene 7 is a summary that tells the farmer to consult a local agriculture expert.
+- Each scene: heading of at most 5 words, 2 or 3 on-screen points of at most 6 words each.
+- Do not invent statistics, prices or government schemes. Do not give pesticide or chemical doses; say to follow the product label and an expert.`;
+  const data = await call(TEXT_MODELS, key, () => ({
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA },
+  }));
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
+  if (!text) throw new Error('Gemini returned no script. Try a different topic.');
+  return cleanScript(JSON.parse(text));
+}
+
+// Returns an AudioBuffer. One request for the whole narration to save quota.
+export async function speak(text, voice, key, ctx) {
+  const data = await call(TTS_MODELS, key, (model) => ({
+    contents: [{ role: 'user', parts: [{ text }] }],
+    generationConfig: {
+      responseModalities: ['AUDIO'],
+      speechConfig: { voiceConfig: model.startsWith('gemini-3.8') ? { voice } : { prebuiltVoiceConfig: { voiceName: voice } } },
+    },
+  }));
+  const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
+  if (!part) throw new Error('Gemini returned no voice audio. Try again.');
+  return decodeAudio(part.inlineData, ctx);
+}
+
+export async function decodeAudio({ data, mimeType = '' }, ctx) {
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  if (String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF') return ctx.decodeAudioData(bytes.buffer);
+  const rate = Number(/rate=(\d+)/.exec(mimeType)?.[1]) || 24000;
+  const view = new DataView(bytes.buffer);
+  const buf = ctx.createBuffer(1, bytes.length >> 1, rate);
+  const out = buf.getChannelData(0);
+  for (let i = 0; i < out.length; i++) out[i] = view.getInt16(i * 2, true) / 32768;
+  return buf;
+}

@@ -1,0 +1,38 @@
+# Parteek AI Video Studio
+
+A phone-only web app (PWA). Type a topic, and it makes a vertical Hindi agriculture video.
+Gemini writes the script and voice. Chrome on your phone draws and records the video.
+There is no server, so there is nothing to host except these files.
+
+## Put it online (GitHub Pages, from your phone)
+1. Download the ZIP, open it in the Files app and tap Extract.
+2. In Chrome, open github.com and sign in. Tap + > New repository.
+   Name: parteek-ai-video-studio. Choose Public. Create.
+   (The code has no API key in it, so public is safe.)
+3. Tap "uploading an existing file" (or Add file > Upload files). Select ALL the extracted files. Commit changes.
+4. In the repository: Settings > Pages. Source: Deploy from a branch. Branch: main, folder: / (root). Save.
+5. Wait a few minutes. Your address is https://YOUR-USERNAME.github.io/parteek-ai-video-studio/
+
+## Install on Android
+Open that address in Chrome, tap the three dots, then "Add to Home screen" > Install.
+
+## Add your Gemini key
+1. Open aistudio.google.com/apikey, sign in and tap Create API key. Copy it.
+2. In the app: Settings > paste the key > Save.
+Never put the key in a GitHub file or send it in a chat.
+
+## Check it works
+1. Tap "Test render without API key". Wait about one minute. A silent video should appear in My videos.
+2. Type a topic and tap Generate video. Listen to it fully before posting and check the farming advice.
+
+## Good to know
+- Recording takes as long as the video (60-90 s). Keep the app open and the screen on.
+- Videos are stored only on this phone. Clearing Chrome's site data deletes them, so use Download or Share
+  (for example, Share > Drive) to keep a copy.
+- Gemini's free tier has daily limits, especially for voice. Error 429 means the limit was reached.
+- The key is stored in this phone's browser. Other sites you publish under the same username.github.io
+  address could read it, so only publish code you trust there. Set a spending limit if billing is on.
+
+## Files
+index.html (screen), app.js (recording, library), engine.js (animation), gemini.js (script and voice),
+sw.js + manifest.webmanifest + icons (installable app).

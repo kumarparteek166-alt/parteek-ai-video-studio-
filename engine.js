@@ -1,0 +1,198 @@
+// Deterministic 2D animation: draw(ctx, film, t) paints the frame at time t.
+const W = 1080, H = 1920;
+const FONT = '"Noto Sans Devanagari", system-ui, sans-serif';
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const pop = (x) => { x = clamp(x); return 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2); };
+
+// Split the timeline by narration length, snapping each cut to a nearby pause.
+export function timeScenes(scenes, speech, samples, rate) {
+  const total = scenes.reduce((n, s) => n + s.narration.length, 0) || 1;
+  const cuts = [0];
+  let acc = 0;
+  for (let i = 0; i < scenes.length - 1; i++) {
+    acc += scenes[i].narration.length;
+    let guess = (acc / total) * speech;
+    if (samples) guess = nearestPause(samples, rate, guess, speech);
+    cuts.push(Math.max(guess, cuts[i] + 1));
+  }
+  return cuts;
+}
+
+function nearestPause(samples, rate, at, speech) {
+  const win = Math.floor(rate * 0.12);
+  let best = at, bestScore = Infinity;
+  for (let t = Math.max(0, at - 2.5); t < Math.min(speech, at + 2.5); t += 0.06) {
+    const a = Math.floor(t * rate);
+    let sum = 0;
+    for (let i = a; i < a + win && i < samples.length; i++) sum += Math.abs(samples[i]);
+    const score = sum / win + Math.abs(t - at) * 0.004;
+    if (score < bestScore) { bestScore = score; best = t + 0.06; }
+  }
+  return best;
+}
+
+function round(c, x, y, w, h, r, fill) {
+  c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill();
+}
+function circle(c, x, y, r, fill) {
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill();
+}
+function wrap(c, text, max) {
+  const lines = [''];
+  for (const word of text.split(/\s+/)) {
+    const next = (lines[lines.length - 1] + ' ' + word).trim();
+    if (c.measureText(next).width > max && lines[lines.length - 1]) lines.push(word);
+    else lines[lines.length - 1] = next;
+  }
+  return lines;
+}
+function textBlock(c, text, x, y, max, size, color, maxLines = 2, weight = 800) {
+  let lines;
+  do { c.font = `${weight} ${size}px ${FONT}`; lines = wrap(c, text, max); size -= 2; }
+  while ((lines.length > maxLines || lines.some((l) => c.measureText(l).width > max)) && size > 24);
+  c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const lh = size * 1.45;
+  lines.forEach((l, i) => c.fillText(l, x, y + (i - (lines.length - 1) / 2) * lh));
+}
+
+function background(c, t) {
+  const sky = c.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#0f4c5c'); sky.addColorStop(0.55, '#7fc8a9'); sky.addColorStop(1, '#e9f5c9');
+  c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  c.save(); c.translate(900, 330); c.rotate(t * 0.15);
+  c.fillStyle = '#ffe08255';
+  for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.fillRect(-7, 105, 14, 55); }
+  circle(c, 0, 0, 85, '#ffd54a'); c.restore();
+  c.fillStyle = '#ffffffbb';
+  for (let i = 0; i < 3; i++) {
+    const x = ((t * (18 + i * 9) + i * 430) % 1400) - 160, y = 260 + i * 105;
+    for (const [dx, dy, r] of [[0, 0, 42], [45, -20, 52], [95, 0, 40]]) circle(c, x + dx, y + dy, r, '#ffffffaa');
+  }
+  const hill = (y, amp, color, phase) => {
+    c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W; x += 40) c.lineTo(x, y + Math.sin(x / 210 + phase) * amp);
+    c.lineTo(W, H); c.fillStyle = color; c.fill();
+  };
+  hill(1400, 55, '#5da65a', 1); hill(1520, 40, '#3f8a46', 3); hill(1640, 25, '#6b4a2b', 5);
+  for (let row = 0; row < 2; row++)
+    for (let i = 0; i < 12; i++) plant(c, i * 98 + row * 45 + 10, 1700 + row * 80, 0.55 + row * 0.12, Math.sin(t * 2 + i + row) * 0.09);
+  tractor(c, ((t * 55) % 1500) - 220, 1615, t);
+}
+
+function plant(c, x, y, s, sway) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.rotate(sway);
+  c.strokeStyle = '#2f7d32'; c.lineWidth = 10; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(0, 40); c.lineTo(0, -80); c.stroke();
+  c.fillStyle = '#f4c542';
+  for (let i = 0; i < 5; i++)
+    for (const d of [-1, 1]) { c.beginPath(); c.ellipse(d * 13, -80 - i * 17, 8, 17, d * 0.5, 0, 7); c.fill(); }
+  c.restore();
+}
+
+function tractor(c, x, y, t) {
+  round(c, x, y - 55, 130, 55, 12, '#d84315');
+  round(c, x + 10, y - 120, 70, 70, 8, '#bf360c');
+  round(c, x + 22, y - 108, 46, 42, 6, '#b3e5fc');
+  round(c, x + 108, y - 100, 10, 46, 3, '#37474f');
+  for (const [dx, r] of [[30, 45], [125, 30]]) {
+    circle(c, x + dx, y, r, '#212121'); circle(c, x + dx, y, r * 0.45, '#ffca28');
+    c.strokeStyle = '#212121'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(x + dx, y);
+    c.lineTo(x + dx + Math.cos(t * 6) * r * 0.45, y + Math.sin(t * 6) * r * 0.45); c.stroke();
+  }
+}
+
+function icon(c, name, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  circle(c, 0, 0, 150, '#fff8e1');
+  c.lineWidth = 16; c.strokeStyle = '#ffb300'; c.beginPath(); c.arc(0, 0, 150, -1.57, -1.57 + 6.283 * ease(t)); c.stroke();
+  const bob = Math.sin(t * 3) * 7;
+  c.translate(0, bob);
+  if (name === 'water') {
+    c.fillStyle = '#1e88e5'; c.beginPath(); c.moveTo(0, -95);
+    c.bezierCurveTo(95, 20, 75, 90, 0, 90); c.bezierCurveTo(-75, 90, -95, 20, 0, -95); c.fill();
+    circle(c, -25, 35, 14, '#bbdefb');
+  } else if (name === 'sun') {
+    circle(c, 0, 0, 52, '#fb8c00');
+    c.rotate(t); c.fillStyle = '#fb8c00';
+    for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.fillRect(-9, 68, 18, 34); }
+  } else if (name === 'weather') {
+    circle(c, 28, -38, 46, '#ffb300');
+    for (const [a, b, r] of [[-45, 18, 42], [0, -5, 56], [50, 22, 38]]) circle(c, a, b, r, '#78909c');
+  } else if (name === 'money') {
+    for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#f9a825' : '#fbc02d'; c.beginPath(); c.ellipse(0, 70 - i * 30, 75, 25, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#5d4037'; c.font = `900 80px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('₹', 0, -55);
+  } else if (name === 'tractor') {
+    tractor(c, -78, 45, t);
+  } else if (name === 'pest') {
+    c.strokeStyle = '#3e2723'; c.lineWidth = 9;
+    for (const d of [-1, 1]) for (const dy of [-30, 10, 50]) { c.beginPath(); c.moveTo(0, dy); c.lineTo(d * 95, dy + d * 0 + 15); c.stroke(); }
+    circle(c, 0, -55, 30, '#3e2723'); circle(c, 0, 15, 62, '#e53935');
+    for (const [a, b] of [[-28, -5], [28, -5], [-22, 40], [22, 40]]) circle(c, a, b, 12, '#3e2723');
+  } else if (name === 'fertilizer') {
+    round(c, -65, -70, 130, 160, 22, '#43a047'); round(c, -45, -95, 90, 35, 8, '#2e7d32');
+    c.fillStyle = '#fff'; c.font = `900 46px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NPK', 0, 15);
+  } else if (name === 'soil') {
+    c.fillStyle = '#6d4c41'; c.beginPath(); c.ellipse(0, 55, 100, 48, 0, 0, 7); c.fill();
+    plant(c, 0, 15, 0.8, Math.sin(t * 2) * 0.1);
+  } else if (name === 'seed') {
+    for (const [a, b, r] of [[-40, 20, -0.5], [30, -30, 0.6], [30, 50, 0.1]]) {
+      c.fillStyle = '#a1662f'; c.beginPath(); c.ellipse(a, b, 27, 45, r, 0, 7); c.fill();
+    }
+  } else {
+    plant(c, 0, 45, 1.05, Math.sin(t * 2) * 0.1);
+  }
+  c.restore();
+}
+
+function brand(c, phone) {
+  round(c, 60, 60, 960, 110, 55, '#0b2118ee');
+  textBlock(c, 'PARTEEK TRADING COMPANY', 540, 115, 880, 48, '#ffd54a', 1, 900);
+  if (phone) textBlock(c, phone, 540, 1885, 800, 36, '#fff', 1);
+}
+
+export function draw(c, film, t) {
+  const { script, cuts, speech, duration, phone, scale } = film;
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  background(c, t);
+  if (t >= speech + 0.4) { // end card
+    const a = ease((t - speech - 0.4) / 0.8);
+    c.globalAlpha = a;
+    round(c, 70, 520, 940, 760, 48, '#0b2118f2');
+    icon(c, 'crop', 540, 730, 0.9, t - speech);
+    textBlock(c, 'PARTEEK TRADING COMPANY', 540, 970, 840, 66, '#ffd54a', 2, 900);
+    textBlock(c, 'किसान की तरक्की, हमारी प्राथमिकता', 540, 1120, 820, 46, '#fff');
+    if (phone) textBlock(c, '📞 ' + phone, 540, 1220, 820, 46, '#fff', 1);
+    c.globalAlpha = 1;
+  } else {
+    let i = cuts.length - 1;
+    while (i > 0 && t < cuts[i]) i--;
+    const scene = script.scenes[i], local = t - cuts[i];
+    const slide = (1 - ease(local / 0.6)) * W;
+    c.save(); c.translate(slide, 0);
+    round(c, 60, 215, 960, 260, 40, '#0b2118f2');
+    textBlock(c, scene.heading, 540, 345, 880, 70, '#fff');
+    c.restore();
+    const s = pop(local / 0.7);
+    if (s > 0.01) icon(c, scene.icon, 540, 670, s, local);
+    scene.points.forEach((p, n) => {
+      const a = ease((local - 0.8 - n * 0.7) / 0.5);
+      const y = 890 + n * 170;
+      c.globalAlpha = a;
+      round(c, 80 - (1 - a) * 300, y, 920, 145, 32, '#fffdf4');
+      circle(c, 165 - (1 - a) * 300, y + 72, 40, '#2e7d32');
+      textBlock(c, String(n + 1), 165 - (1 - a) * 300, y + 74, 70, 44, '#fff', 1);
+      textBlock(c, p, 590 - (1 - a) * 300, y + 74, 730, 48, '#17362a');
+      c.globalAlpha = 1;
+    });
+    // Captions: the narration in short chunks, paced across the scene.
+    const end = i + 1 < cuts.length ? cuts[i + 1] : speech;
+    const words = scene.narration.split(/\s+/), size = 8;
+    const chunk = Math.min(Math.ceil(words.length / size) - 1, Math.floor((local / (end - cuts[i])) * words.length / size));
+    round(c, 60, 1405, 960, 170, 28, '#000000b8');
+    textBlock(c, words.slice(chunk * size, chunk * size + size).join(' '), 540, 1490, 890, 44, '#fff', 2, 600);
+  }
+  brand(c, phone);
+  c.fillStyle = '#ffb300'; c.fillRect(0, 0, W * clamp(t / duration), 12);
+}
