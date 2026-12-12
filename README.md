@@ -28,7 +28,8 @@ Never put the key in a GitHub file or send it in a chat.
 ## Your own script and product
 - Script box: a blank line starts a new scene. The first line of a scene is its heading. Lines starting with "-" are shown on screen.
   The other lines are spoken. About 150 words gives a 60 s video.
-- Product: add a name, up to 3 points and a photo. It appears as its own scene and is spoken aloud.
+- Products: add up to 5, each with a name, up to 3 points and a photo. Each gets its own scene and is spoken aloud.
+  Every product makes the video longer (about 8 s each).
 
 ## Story series and logo
 - Choose the story mode. Rampal (farmer) is drawn in his field, walks to the shop and asks Lohan ji (shopkeeper).

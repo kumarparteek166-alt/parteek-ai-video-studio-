@@ -52,13 +52,9 @@ a{color:#ffd54a}
   <textarea id="own" rows="8" placeholder="पहले सीन का शीर्षक&#10;जो बोलना है वह यहाँ लिखें।&#10;- स्क्रीन पर दिखने वाला पॉइंट&#10;&#10;दूसरे सीन का शीर्षक&#10;अगली बात यहाँ लिखें।"></textarea>
   <p class="small">खाली लाइन = नया सीन। हर सीन की पहली लाइन शीर्षक। "-" वाली लाइन स्क्रीन पर दिखेगी (ज़्यादा से ज़्यादा 3)। 60 सेकंड के लिए लगभग 150 शब्द लिखें।</p>
   <details>
-    <summary>अपना प्रोडक्ट जोड़ें (वैकल्पिक)</summary>
-    <label for="pname">प्रोडक्ट का नाम</label>
-    <input id="pname">
-    <label for="pinfo">जानकारी (हर लाइन एक पॉइंट, ज़्यादा से ज़्यादा 3)</label>
-    <textarea id="pinfo" rows="3"></textarea>
-    <label for="pphoto">प्रोडक्ट फोटो</label>
-    <input id="pphoto" type="file" accept="image/*">
+    <summary>अपने प्रोडक्ट जोड़ें (5 तक)</summary>
+    <div id="products"></div>
+    <button type="button" id="addproduct" style="width:100%;margin-top:10px">+ एक और प्रोडक्ट</button>
   </details>
   <button class="go" id="generate">Generate video</button>
   <button id="demo" style="width:100%;margin-top:8px">Test render without API key (no voice)</button>

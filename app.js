@@ -16,10 +16,31 @@ $('save').onclick = () => {
 $('forget').onclick = () => { $('key').value = ''; $('save').onclick(); say('API key deleted from this phone.'); };
 
 // ---- remember what was typed ----
-for (const id of ['own', 'pname', 'pinfo']) {
+for (const id of ['own']) {
   $(id).value = localStorage.getItem('pvs-' + id) || '';
   $(id).oninput = () => localStorage.setItem('pvs-' + id, $(id).value);
 }
+
+// ---- products (names and points are remembered; photos are picked each time) ----
+const MAX_PRODUCTS = 5;
+const rows = () => [...$('products').children];
+const saveProducts = () => localStorage.setItem('pvs-products', JSON.stringify(rows().map((r) => [r.querySelector('.pname').value, r.querySelector('.pinfo').value])));
+function addProduct(name = '', info = '') {
+  const row = document.createElement('div');
+  row.innerHTML = `<label>प्रोडक्ट का नाम<input class="pname"></label>
+    <label>जानकारी (हर लाइन एक पॉइंट, 3 तक)<textarea class="pinfo" rows="3"></textarea></label>
+    <label>फोटो<input class="pphoto" type="file" accept="image/*"></label>
+    <div class="row"><button type="button">यह प्रोडक्ट हटाएँ</button></div><hr>`;
+  row.querySelector('.pname').value = name; row.querySelector('.pinfo').value = info;
+  row.oninput = saveProducts;
+  row.querySelector('button').onclick = () => { row.remove(); if (!rows().length) addProduct(); saveProducts(); $('addproduct').disabled = false; };
+  $('products').append(row);
+  $('addproduct').disabled = rows().length >= MAX_PRODUCTS;
+}
+let saved = JSON.parse(localStorage.getItem('pvs-products') || '[]');
+if (!saved.length) saved = [[localStorage.getItem('pvs-pname') || '', localStorage.getItem('pvs-pinfo') || '']]; // from the single-product version
+saved.slice(0, MAX_PRODUCTS).forEach(([n, i]) => addProduct(n, i));
+$('addproduct').onclick = () => addProduct();
 
 // ---- story mode and shop logo ----
 const showMode = () => { $('storybox').hidden = $('mode').value !== 'story'; };
@@ -141,7 +162,8 @@ const DEMO = {
 let busy = false;
 async function make(demo) {
   if (busy) return;
-  const cfg = settings(), topic = $('topic').value.trim(), own = $('own').value.trim(), pname = $('pname').value.trim();
+  const cfg = settings(), topic = $('topic').value.trim(), own = $('own').value.trim();
+  const products = rows().map((r) => ({ name: r.querySelector('.pname').value.trim(), info: r.querySelector('.pinfo').value, file: r.querySelector('.pphoto').files[0] })).filter((p) => p.name);
   if (!demo && !cfg.key) { $('settings').open = true; return say('Add your Gemini API key in Settings, then press Save.'); }
   if (!demo && !topic && !own) return say('Type a topic or your own script first.');
   busy = true; $('generate').disabled = $('demo').disabled = true;
@@ -154,13 +176,15 @@ async function make(demo) {
     const script = demo ? cleanScript(DEMO)
       : story ? (own ? parseStory(own) : await writeStory(topic, cfg.key, episode))
       : own ? parseScript(own) : await writeScript(topic, cfg.key);
-    if (!demo && pname) {
-      const file = $('pphoto').files[0];
-      const photo = file ? await createImageBitmap(file) : null;
+    if (!demo && products.length) {
+      const items = [];
+      for (const [n, p] of products.entries()) {
+        const item = productScene(p.name, p.info, p.file ? await createImageBitmap(p.file) : null);
+        if (story) Object.assign(item, { speaker: 'dukandar', name: p.name, narration: (n ? 'साथ में ' : 'हमारे पास ') + item.narration });
+        items.push(item);
+      }
       const at = own ? script.scenes.length : script.scenes.length - 1; // before Gemini's closing advice
-      const item = productScene(pname, $('pinfo').value, photo);
-      if (story) Object.assign(item, { speaker: 'dukandar', name: pname, narration: 'हमारे पास ' + item.narration });
-      script.scenes.splice(at, 0, item);
+      script.scenes.splice(at, 0, ...items);
     }
     let voice = null;
     if (!demo) {
@@ -168,7 +192,7 @@ async function make(demo) {
       voice = story
         ? await speakDialog(script.scenes, { ramu: 'Puck', dukandar: cfg.voice || 'Charon' }, cfg.key, audio)
         : await speak(script.scenes.map((s) => s.narration).join('\n\n'), cfg.voice || 'Charon', cfg.key, audio);
-      if (voice.duration > (own ? 180 : 110)) throw new Error(`The voice came out ${Math.round(voice.duration)} s, too long. ${own ? 'Shorten your script.' : 'Try again.'}`);
+      if (voice.duration > (own ? 180 : 110 + products.length * 10)) throw new Error(`The voice came out ${Math.round(voice.duration)} s, too long. ${own ? 'Shorten your script.' : 'Try again.'}`);
     }
     const speech = voice ? voice.duration : 56;
     // Your own script keeps its natural length; topic videos are held to at least 60 s.
