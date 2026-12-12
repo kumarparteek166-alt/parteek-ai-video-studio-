@@ -39,6 +39,13 @@ a{color:#ffd54a}
 <p class="sub">PARTEEK TRADING COMPANY · Hindi agriculture videos</p>
 
 <section>
+  <label for="mode">वीडियो का तरीका</label>
+  <select id="mode"><option value="info">इन्फोग्राफिक (एक आवाज़)</option><option value="story">कहानी: रामू किसान और दुकानदार</option></select>
+  <div id="storybox" hidden>
+    <label for="episode">भाग नंबर (सीरीज़)</label>
+    <input id="episode" type="number" min="1" value="1">
+    <p class="small">अपनी कहानी लिखें तो हर लाइन ऐसे शुरू करें: "रामू: ..." या "दुकानदार: ..."। "-" वाली लाइन स्क्रीन पर पॉइंट बनेगी।</p>
+  </div>
   <label for="topic">Topic (Hindi or English)</label>
   <textarea id="topic" rows="2" placeholder="गेहूं की पहली सिंचाई कब और कैसे करें"></textarea>
   <label for="own">अपनी स्क्रिप्ट (वैकल्पिक) — भरेंगे तो ऊपर वाले टॉपिक की जगह यही बोली जाएगी</label>
@@ -76,6 +83,10 @@ a{color:#ffd54a}
     <input id="phone" type="tel">
     <label for="res">Video quality</label>
     <select id="res"><option value="1">1080×1920</option><option value="0.6667">720×1280 (if video stutters)</option></select>
+    <label for="logo">दुकान का लोगो</label>
+    <input id="logo" type="file" accept="image/*">
+    <div class="row"><button id="nologo">लोगो हटाएँ</button></div>
+    <p class="small" id="logostate"></p>
     <div class="row"><button id="save">Save</button><button id="forget">Delete key</button></div>
     <p class="small">Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It is sent only to Google.</p>
   </details>

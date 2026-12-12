@@ -19,3 +19,18 @@ export function productScene(name, info, photo) {
   const points = info.split('\n').map((l) => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean).slice(0, 3);
   return { heading: name, narration: [name, ...points].join('। ') + '।', points, icon: iconFor(info), photo };
 }
+
+export function parseStory(text) {
+  const scenes = [];
+  for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
+    const m = /^(रामू|किसान|ramu|दुकानदार|dukandar|dukaandar)\s*[:：-]\s*(.+)$/i.exec(line);
+    const last = scenes[scenes.length - 1];
+    if (m) scenes.push({ speaker: /दुकान|duka/i.test(m[1]) ? 'dukandar' : 'ramu', narration: m[2], points: [], heading: '' });
+    else if (!last) throw new Error('कहानी की पहली लाइन "रामू:" या "दुकानदार:" से शुरू करें।');
+    else if (isPoint(line)) { if (last.points.length < 2) last.points.push(line.slice(1).trim()); }
+    else last.narration += ' ' + line;
+  }
+  if (!scenes.length) throw new Error('कहानी खाली है।');
+  for (const s of scenes) s.icon = iconFor(s.narration);
+  return { title: scenes[0].narration.slice(0, 60), scenes };
+}

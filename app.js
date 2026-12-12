@@ -1,5 +1,5 @@
-import { writeScript, speak, cleanScript } from './gemini.js';
-import { parseScript, productScene } from './script.js';
+import { writeScript, writeStory, speak, speakDialog, cleanScript } from './gemini.js';
+import { parseScript, parseStory, productScene } from './script.js';
 import { draw, timeScenes } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,6 +20,27 @@ for (const id of ['own', 'pname', 'pinfo']) {
   $(id).value = localStorage.getItem('pvs-' + id) || '';
   $(id).oninput = () => localStorage.setItem('pvs-' + id, $(id).value);
 }
+
+// ---- story mode and shop logo ----
+const showMode = () => { $('storybox').hidden = $('mode').value !== 'story'; };
+for (const id of ['mode', 'episode']) {
+  $(id).value = localStorage.getItem('pvs-' + id) || $(id).value;
+  $(id).onchange = () => { localStorage.setItem('pvs-' + id, $(id).value); showMode(); };
+}
+showMode();
+const logoState = () => { $('logostate').textContent = localStorage.getItem('pvs-logo') ? 'लोगो सेव है ✓' : 'अभी कोई लोगो नहीं है।'; };
+$('logo').onchange = async () => {
+  try {
+    const img = await createImageBitmap($('logo').files[0]);
+    const fit = Math.min(1, 320 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * fit), height: Math.round(img.height * fit) });
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    localStorage.setItem('pvs-logo', c.toDataURL('image/png'));
+  } catch { say('यह फोटो नहीं खुली। JPG या PNG चुनें।'); }
+  logoState();
+};
+$('nologo').onclick = () => { localStorage.removeItem('pvs-logo'); $('logo').value = ''; logoState(); };
+logoState();
 
 // ---- library (IndexedDB) ----
 const db = new Promise((ok, no) => {
@@ -126,32 +147,50 @@ async function make(demo) {
   busy = true; $('generate').disabled = $('demo').disabled = true;
   const audio = new AudioContext(); // created during the tap so Android allows sound
   let lock;
+  const story = !demo && $('mode').value === 'story', episode = Math.max(1, Number($('episode').value) || 1);
   try {
     lock = await navigator.wakeLock?.request('screen').catch(() => null);
     say('1/3 Writing the Hindi script…');
-    const script = demo ? cleanScript(DEMO) : own ? parseScript(own) : await writeScript(topic, cfg.key);
+    const script = demo ? cleanScript(DEMO)
+      : story ? (own ? parseStory(own) : await writeStory(topic, cfg.key, episode))
+      : own ? parseScript(own) : await writeScript(topic, cfg.key);
     if (!demo && pname) {
       const file = $('pphoto').files[0];
       const photo = file ? await createImageBitmap(file) : null;
       const at = own ? script.scenes.length : script.scenes.length - 1; // before Gemini's closing advice
-      script.scenes.splice(at, 0, productScene(pname, $('pinfo').value, photo));
+      const item = productScene(pname, $('pinfo').value, photo);
+      if (story) Object.assign(item, { speaker: 'dukandar', name: pname, narration: 'हमारे पास ' + item.narration });
+      script.scenes.splice(at, 0, item);
     }
     let voice = null;
     if (!demo) {
       say('2/3 Creating the Hindi voice… (can take a minute)');
-      voice = await speak(script.scenes.map((s) => s.narration).join('\n\n'), cfg.voice || 'Charon', cfg.key, audio);
+      voice = story
+        ? await speakDialog(script.scenes, { ramu: 'Puck', dukandar: cfg.voice || 'Charon' }, cfg.key, audio)
+        : await speak(script.scenes.map((s) => s.narration).join('\n\n'), cfg.voice || 'Charon', cfg.key, audio);
       if (voice.duration > (own ? 180 : 110)) throw new Error(`The voice came out ${Math.round(voice.duration)} s, too long. ${own ? 'Shorten your script.' : 'Try again.'}`);
     }
     const speech = voice ? voice.duration : 56;
     // Your own script keeps its natural length; topic videos are held to at least 60 s.
     const duration = own && !demo ? speech + 4 : Math.min(Math.max(speech + 4, 61), Math.max(90, speech + 1));
     const cuts = timeScenes(script.scenes, speech, voice?.getChannelData(0), voice?.sampleRate);
-    const film = { script, cuts, speech, duration, phone: cfg.phone || '', scale: Number(cfg.res) || 1 };
+    const film = { script, cuts, speech, duration, phone: cfg.phone || '', scale: Number(cfg.res) || 1, story, episode: story ? episode : 0 };
+    const logo = localStorage.getItem('pvs-logo');
+    if (logo) { film.logo = new Image(); film.logo.src = logo; await film.logo.decode(); }
+    if (voice) { // mouth movement follows the loudness of the voice
+      const data = voice.getChannelData(0), n = Math.floor(voice.sampleRate * 0.05);
+      film.level = (t) => {
+        const a = Math.floor(t * voice.sampleRate); let sum = 0;
+        for (let i = a; i < a + n && i < data.length; i++) sum += Math.abs(data[i]);
+        return Math.min(1, (sum / n) * 7);
+      };
+    }
     await document.fonts.ready;
     const blob = await record(film, voice, audio);
     await navigator.storage?.persist?.();
-    await tx('readwrite', (s) => s.put({ id: Date.now(), title: script.title || topic, duration, blob }));
+    await tx('readwrite', (s) => s.put({ id: Date.now(), title: (story ? `भाग ${episode}: ` : '') + (script.title || topic), duration, blob }));
     await showLibrary();
+    if (story) { $('episode').value = episode + 1; $('episode').onchange(); }
     say('Done. Your video is in "My videos" below.' +
       (duration > 90 ? ' Note: it is slightly longer than 90 s.' : '') +
       (blob.type.includes('mp4') ? '' : ' This browser could only save WEBM, not MP4. Update Chrome.'));

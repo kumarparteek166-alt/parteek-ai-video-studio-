@@ -30,6 +30,11 @@ Never put the key in a GitHub file or send it in a chat.
   The other lines are spoken. About 150 words gives a 60 s video.
 - Product: add a name, up to 3 points and a photo. It appears as its own scene and is spoken aloud.
 
+## Story series and logo
+- Choose the story mode for Ramu (farmer) and the shopkeeper talking. The episode number goes up after each video.
+- Your own story: start every line with "रामू:" or "दुकानदार:".
+- Add your shop logo in Settings. It is remembered on this phone.
+
 ## Good to know
 - Recording takes as long as the video (60-90 s). Keep the app open and the screen on.
 - Videos are stored only on this phone. Clearing Chrome's site data deletes them, so use Download or Share

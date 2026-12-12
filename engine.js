@@ -146,9 +146,87 @@ function icon(c, name, x, y, s, t) {
   c.restore();
 }
 
-function brand(c, phone) {
+function character(c, who, x, talking, mouth, t) {
+  const ramu = who === 'ramu';
+  c.save(); c.translate(x, 1590 + Math.sin(t * 2 + (ramu ? 0 : 2)) * 5); const s = talking ? 1.08 : 0.96; c.scale(s, s);
+  // legs, body, arms
+  round(c, -75, -190, 62, 200, 24, ramu ? '#f5f0e1' : '#37474f'); round(c, 13, -190, 62, 200, 24, ramu ? '#f5f0e1' : '#37474f');
+  c.lineCap = 'round'; c.lineWidth = 46; c.strokeStyle = ramu ? '#fafafa' : '#1976d2';
+  const wave = talking ? Math.sin(t * 6) * 30 : 0;
+  c.beginPath(); c.moveTo(-95, -390); c.lineTo(-155, -250); c.moveTo(95, -390); c.lineTo(160, -270 - (talking ? 70 : 0) + wave); c.stroke();
+  circle(c, -155, -245, 27, '#c68642'); circle(c, 160, -270 - (talking ? 75 : 0) + wave, 27, '#c68642');
+  round(c, -115, -440, 230, 290, 70, ramu ? '#fafafa' : '#1976d2');
+  if (ramu) { c.strokeStyle = '#2e7d32'; c.lineWidth = 36; c.beginPath(); c.moveTo(-70, -420); c.lineTo(45, -210); c.stroke(); }
+  else { round(c, -75, -340, 150, 190, 24, '#ffb300'); }
+  // head
+  circle(c, 0, -540, 115, '#c68642');
+  if (ramu) {
+    c.fillStyle = '#e65100'; c.beginPath(); c.ellipse(0, -628, 130, 62, 0, 0, 7); c.fill(); circle(c, 30, -680, 40, '#fb8c00');
+    c.strokeStyle = '#ffb74d'; c.lineWidth = 9; c.beginPath(); c.moveTo(-115, -620); c.quadraticCurveTo(0, -690, 115, -615); c.stroke();
+  } else {
+    c.fillStyle = '#212121'; c.beginPath(); c.arc(0, -565, 117, Math.PI, 0); c.quadraticCurveTo(0, -620, -117, -565); c.fill();
+    c.strokeStyle = '#263238'; c.lineWidth = 8;
+    for (const d of [-42, 42]) { c.beginPath(); c.arc(d, -545, 30, 0, 7); c.stroke(); }
+    c.beginPath(); c.moveTo(-12, -545); c.lineTo(12, -545); c.stroke();
+  }
+  const blink = (t + (ramu ? 0 : 1.7)) % 4 < 0.13;
+  for (const d of [-42, 42]) { c.fillStyle = '#1b1b1b'; c.beginPath(); c.ellipse(d, -545, 11, blink ? 2 : 14, 0, 0, 7); c.fill(); }
+  c.fillStyle = '#5d1a12'; c.beginPath(); c.ellipse(0, -475, 30, 6 + mouth * 26, 0, 0, 7); c.fill();
+  c.strokeStyle = ramu ? '#3e2723' : '#212121'; c.lineWidth = 16;
+  c.beginPath(); c.moveTo(-52, -486); c.quadraticCurveTo(0, -522, 52, -486); c.stroke();
+  round(c, -110, 30, 220, 62, 31, talking ? '#ffb300' : '#0b2118dd');
+  textBlock(c, ramu ? 'रामू' : 'दुकानदार', 0, 62, 200, 38, talking ? '#1c1400' : '#fff', 1);
+  c.restore();
+}
+
+function points(c, list, local, y0) {
+  list.forEach((p, n) => {
+    const a = ease((local - 0.3 - n * 0.5) / 0.5), y = y0 + n * 140;
+    c.globalAlpha = a;
+    round(c, 90, y, 900, 118, 30, '#fffdf4');
+    textBlock(c, p, 540, y + 60, 830, 46, '#17362a');
+    c.globalAlpha = 1;
+  });
+}
+
+function photoCard(c, img, y, h, grow) {
+  const fit = Math.min(780 / img.width, (h - 35) / img.height) * grow;
+  round(c, 120, y, 840, h, 36, '#fffdf4');
+  c.drawImage(img, 540 - img.width * fit / 2, y + h / 2 - img.height * fit / 2, img.width * fit, img.height * fit);
+}
+
+function storyScene(c, film, scene, local, t) {
+  round(c, 60, 215, 960, 150, 40, '#0b2118f2');
+  textBlock(c, scene.heading || film.script.title, 540, 292, 880, 54, '#fff');
+  if (scene.photo) {
+    photoCard(c, scene.photo, 390, 420, 1);
+    textBlock(c, scene.name, 540, 850, 900, 52, '#fff', 1, 900);
+  } else if (scene.points.length) points(c, scene.points, local, 420);
+  else icon(c, scene.icon, 540, 600, 0.85 * pop(local / 0.6) || 0.01, local);
+  const talker = t < film.speech ? scene.speaker : '';
+  const mouth = film.level ? film.level(t) : 0;
+  character(c, 'ramu', 270, talker === 'ramu', talker === 'ramu' ? mouth : 0, t);
+  character(c, 'dukandar', 810, talker === 'dukandar', talker === 'dukandar' ? mouth : 0, t);
+}
+
+function logoBadge(c, img, x, y, r) {
+  c.save(); circle(c, x, y, r, '#fff'); c.beginPath(); c.arc(x, y, r - 4, 0, 7); c.clip();
+  const fit = Math.min((r * 1.6) / img.width, (r * 1.6) / img.height);
+  c.drawImage(img, x - img.width * fit / 2, y - img.height * fit / 2, img.width * fit, img.height * fit);
+  c.restore();
+}
+
+function caption(c, scene, local, length, y) {
+  const words = scene.narration.split(/\s+/), size = 8;
+  const chunk = Math.max(0, Math.min(Math.ceil(words.length / size) - 1, Math.floor((local / length) * words.length / size)));
+  round(c, 60, y, 960, 150, 28, '#000000c4');
+  textBlock(c, words.slice(chunk * size, chunk * size + size).join(' '), 540, y + 75, 890, 44, '#fff', 2, 600);
+}
+
+function brand(c, phone, logo) {
   round(c, 60, 60, 960, 110, 55, '#0b2118ee');
-  textBlock(c, 'PARTEEK TRADING COMPANY', 540, 115, 880, 48, '#ffd54a', 1, 900);
+  textBlock(c, 'PARTEEK TRADING COMPANY', logo ? 590 : 540, 115, logo ? 780 : 880, 48, '#ffd54a', 1, 900);
+  if (logo) logoBadge(c, logo, 125, 115, 62);
   if (phone) textBlock(c, phone, 540, 1885, 800, 36, '#fff', 1);
 }
 
@@ -160,7 +238,8 @@ export function draw(c, film, t) {
     const a = ease((t - speech - 0.4) / 0.8);
     c.globalAlpha = a;
     round(c, 70, 520, 940, 760, 48, '#0b2118f2');
-    icon(c, 'crop', 540, 730, 0.9, t - speech);
+    if (film.logo) logoBadge(c, film.logo, 540, 730, 135);
+    else icon(c, 'crop', 540, 730, 0.9, t - speech);
     textBlock(c, 'PARTEEK TRADING COMPANY', 540, 970, 840, 66, '#ffd54a', 2, 900);
     textBlock(c, 'किसान की तरक्की, हमारी प्राथमिकता', 540, 1120, 820, 46, '#fff');
     if (phone) textBlock(c, '📞 ' + phone, 540, 1220, 820, 46, '#fff', 1);
@@ -169,6 +248,11 @@ export function draw(c, film, t) {
     let i = cuts.length - 1;
     while (i > 0 && t < cuts[i]) i--;
     const scene = script.scenes[i], local = t - cuts[i];
+    const end = i + 1 < cuts.length ? cuts[i + 1] : speech;
+    if (film.story) {
+      storyScene(c, film, scene, local, t);
+      caption(c, scene, local, end - cuts[i], 1710);
+    } else {
     const slide = (1 - ease(local / 0.6)) * W;
     c.save(); c.translate(slide, 0);
     round(c, 60, 215, 960, 260, 40, '#0b2118f2');
@@ -192,13 +276,10 @@ export function draw(c, film, t) {
       textBlock(c, p, 590 - (1 - a) * 300, y + 74, 730, 48, '#17362a');
       c.globalAlpha = 1;
     });
-    // Captions: the narration in short chunks, paced across the scene.
-    const end = i + 1 < cuts.length ? cuts[i + 1] : speech;
-    const words = scene.narration.split(/\s+/), size = 8;
-    const chunk = Math.min(Math.ceil(words.length / size) - 1, Math.floor((local / (end - cuts[i])) * words.length / size));
-    round(c, 60, 1405, 960, 170, 28, '#000000b8');
-    textBlock(c, words.slice(chunk * size, chunk * size + size).join(' '), 540, 1490, 890, 44, '#fff', 2, 600);
+    caption(c, scene, local, end - cuts[i], 1415);
+    }
   }
-  brand(c, phone);
+  brand(c, phone, film.logo);
+  if (film.episode) { round(c, 830, 170, 190, 44, 22, '#e65100'); textBlock(c, 'भाग ' + film.episode, 925, 193, 170, 28, '#fff', 1); }
   c.fillStyle = '#ffb300'; c.fillRect(0, 0, W * clamp(t / duration), 12);
 }

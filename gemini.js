@@ -35,11 +35,12 @@ const SCHEMA = {
   },
 };
 
-export function cleanScript(s) {
+export function cleanScript(s, max = 9) {
   if (!s || !Array.isArray(s.scenes) || s.scenes.length < 3) throw new Error('Gemini returned an incomplete script. Try again.');
   return {
     title: String(s.title || '').slice(0, 80),
-    scenes: s.scenes.slice(0, 9).map((c) => ({
+    scenes: s.scenes.slice(0, max).map((c) => ({
+      speaker: c.speaker === 'dukandar' ? 'dukandar' : 'ramu',
       heading: String(c.heading || '').slice(0, 60),
       narration: String(c.narration || '').trim(),
       icon: ICONS.includes(c.icon) ? c.icon : 'crop',
@@ -89,4 +90,41 @@ export async function decodeAudio({ data, mimeType = '' }, ctx) {
   const out = buf.getChannelData(0);
   for (let i = 0; i < out.length; i++) out[i] = view.getInt16(i * 2, true) / 32768;
   return buf;
+}
+
+export async function writeStory(topic, key, episode) {
+  const prompt = `Write episode ${episode} of a Hindi series by PARTEEK TRADING COMPANY. Two recurring characters talk:
+ramu (a curious farmer) and dukandar (a friendly, honest agriculture shopkeeper).
+Topic: ${topic}
+Rules:
+- Natural spoken Hindi in Devanagari script.
+- 10 to 12 turns, alternating, starting with ramu. All turns total 140 to 170 words.
+- The last turn is by dukandar and advises consulting a local agriculture expert.
+- Each turn: narration is exactly what that character says (no name prefix), heading is the topic of the moment in at most 4 words,
+  points has 0 to 2 key takeaways of at most 6 words.
+- Do not invent statistics, prices or schemes. Do not give pesticide or chemical doses; say to follow the product label and an expert.`;
+  const item = SCHEMA.properties.scenes.items;
+  const schema = { ...SCHEMA, properties: { title: str, scenes: { type: 'ARRAY', items: {
+    ...item, required: [...item.required, 'speaker'], properties: { ...item.properties, speaker: { type: 'STRING', enum: ['ramu', 'dukandar'] } } } } } };
+  const data = await call(TEXT_MODELS, key, () => ({
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
+  }));
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
+  if (!text) throw new Error('Gemini returned no script. Try a different topic.');
+  return cleanScript(JSON.parse(text), 14);
+}
+
+export async function speakDialog(turns, voices, key, ctx) {
+  const name = { ramu: 'Ramu', dukandar: 'Dukandar' };
+  const speakerVoiceConfigs = Object.keys(name).map((k) => ({ speaker: name[k], voiceConfig: { prebuiltVoiceConfig: { voiceName: voices[k] } } }));
+  const data = await call(TTS_MODELS, key, (model) => ({
+    contents: [{ role: 'user', parts: model.startsWith('gemini-3.8')
+      ? turns.map((t) => ({ text: t.narration, speech_metadata: { speaker: name[t.speaker] } }))
+      : [{ text: turns.map((t) => `${name[t.speaker]}: ${t.narration}`).join('\n') }] }],
+    generationConfig: { responseModalities: ['AUDIO'], speechConfig: { multiSpeakerVoiceConfig: { speakerVoiceConfigs } } },
+  }));
+  const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
+  if (!part) throw new Error('Gemini returned no voice audio. Try again.');
+  return decodeAudio(part.inlineData, ctx);
 }
