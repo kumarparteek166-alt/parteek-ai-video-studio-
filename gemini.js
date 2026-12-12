@@ -132,3 +132,35 @@ export async function speakDialog(turns, voices, key, ctx) {
   if (!part) throw new Error('Gemini returned no voice audio. Try again.');
   return decodeAudio(part.inlineData, ctx);
 }
+
+export async function writeBoard(topic, key) {
+  const kinds = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges'];
+  const prompt = `Write a Hindi explainer dialogue for a vertical farming video by PARTEEK TRADING COMPANY.
+ramu is Rampal (रामपाल), a worried farmer. dukandar is Lohan ji (लोहान जी), an honest agriculture shopkeeper.
+Topic: ${topic}
+Rules:
+- Spoken Hindi in Devanagari. Short lines, 12 to 16 turns, 150 to 200 words in total. Start with ramu describing what he sees.
+- title: the problem in at most 5 words.
+- board: what the screen shows from that line on. Use it on 6 to 9 lines, otherwise omit it. Its items:
+  question [the question] | leaf [what is seen on the leaf, naming the spot colour; optional disease name] |
+  compare [underside symptom, upper side symptom] | weather [temperature range, fog or humidity, sowing time] |
+  plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts].
+- Use only symptoms you are sure belong to this topic. Do not invent figures. No chemical names or doses:
+  say to use the product recommended by an expert, following its label.`;
+  const schema = { type: 'OBJECT', required: ['title', 'scenes'], properties: { title: str, scenes: { type: 'ARRAY', items: {
+    type: 'OBJECT', required: ['speaker', 'narration'], properties: {
+      speaker: { type: 'STRING', enum: ['ramu', 'dukandar'] }, narration: str,
+      board: { type: 'OBJECT', required: ['type', 'items'], properties: { type: { type: 'STRING', enum: kinds }, items: { type: 'ARRAY', items: str } } } } } } } };
+  const data = await call(TEXT_MODELS, key, () => ({
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
+  }));
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
+  if (!text) throw new Error('Gemini returned no script. Try a different topic.');
+  const raw = JSON.parse(text), script = cleanScript(raw, 18);
+  script.scenes.forEach((s, i) => {
+    const b = raw.scenes[i].board;
+    if (b && kinds.includes(b.type) && Array.isArray(b.items)) s.board = { type: b.type, items: b.items.slice(0, 3).map(String) };
+  });
+  return { ...script, board: true };
+}

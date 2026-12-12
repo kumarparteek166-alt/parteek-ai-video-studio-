@@ -40,11 +40,12 @@ a{color:#ffd54a}
 
 <section>
   <label for="mode">वीडियो का तरीका</label>
-  <select id="mode"><option value="info">इन्फोग्राफिक (एक आवाज़)</option><option value="story">कहानी: रामपाल किसान और लोहान जी</option><option value="announce">त्योहार शुभकामनाएँ / दुकान का ऑफ़र</option></select>
+  <select id="mode"><option value="info">इन्फोग्राफिक (एक आवाज़)</option><option value="story">कहानी: रामपाल किसान और लोहान जी</option><option value="board">बोर्ड वाली कहानी (पत्ती, मौसम, 3 काम)</option><option value="announce">त्योहार शुभकामनाएँ / दुकान का ऑफ़र</option></select>
   <div id="storybox" hidden>
     <label for="episode">भाग नंबर (सीरीज़)</label>
     <input id="episode" type="number" min="1" value="1">
     <p class="small">अपनी कहानी लिखें तो हर लाइन ऐसे शुरू करें: "रामपाल: ..." या "लोहान जी: ..."। "-" वाली लाइन स्क्रीन पर पॉइंट बनेगी।</p>
+    <p class="small">बोर्ड वाली कहानी में "*" वाली लाइन बोर्ड बदलती है: * सवाल, * पत्ती, * तुलना, * मौसम, * पौधा, * काम, * बैज। हिस्सों के बीच | लगाएँ।</p>
   </div>
   <label for="topic" id="topiclabel">Topic (Hindi or English)</label>
   <textarea id="topic" rows="2" placeholder="गेहूं की पहली सिंचाई कब और कैसे करें"></textarea>

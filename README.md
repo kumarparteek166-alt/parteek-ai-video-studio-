@@ -38,6 +38,11 @@ The box keeps the script, so clear it before using a new topic with Generate vid
 ## Festival greetings and offers
 Choose "त्योहार शुभकामनाएँ / दुकान का ऑफ़र", type a heading and what Lohan ji should say. He walks out of the shop and says it.
 
+## Board story (explainer)
+A board above Rampal and Lohan ji shows leaves, weather and action steps. In your own script, a line starting with "*" changes the board:
+`* सवाल ...`, `* पत्ती सफ़ेद दाने | रोग का नाम`, `* तुलना नीचे ... | ऊपर ...`, `* मौसम 18–20°C | कोहरा | देर से बुवाई`,
+`* पौधा स्वस्थ | रोगी`, `* काम क्या करें | छोटी जानकारी`, `* बैज बात 1 | बात 2`. Add `शीर्षक: नाम | उपशीर्षक` on top.
+
 ## Story series and logo
 - Choose the story mode. Rampal (farmer) is drawn in his field, walks to the shop and asks Lohan ji (shopkeeper).
   Both are full-body 2D characters drawn by cast.js, based on character-reference.png.

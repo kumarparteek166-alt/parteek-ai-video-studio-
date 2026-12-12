@@ -1,4 +1,5 @@
 import { person } from './cast.js';
+import { drawBoard } from './board.js';
 // Deterministic 2D animation: draw(ctx, film, t) paints the frame at time t.
 const W = 1080, H = 1920;
 const FONT = '"Noto Sans Devanagari", system-ui, sans-serif';
@@ -33,10 +34,10 @@ function nearestPause(samples, rate, at, speech) {
   return best;
 }
 
-function round(c, x, y, w, h, r, fill) {
+export function round(c, x, y, w, h, r, fill) {
   c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill();
 }
-function circle(c, x, y, r, fill) {
+export function circle(c, x, y, r, fill) {
   c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill();
 }
 function wrap(c, text, max) {
@@ -48,7 +49,7 @@ function wrap(c, text, max) {
   }
   return lines;
 }
-function textBlock(c, text, x, y, max, size, color, maxLines = 2, weight = 800) {
+export function textBlock(c, text, x, y, max, size, color, maxLines = 2, weight = 800) {
   let lines;
   do { c.font = `${weight} ${size}px ${FONT}`; lines = wrap(c, text, max); size -= 2; }
   while ((lines.length > maxLines || lines.some((l) => c.measureText(l).width > max)) && size > 24);
@@ -256,7 +257,7 @@ function points(c, list, local, y0) {
   });
 }
 
-function photoCard(c, img, y, h, grow) {
+export function photoCard(c, img, y, h, grow) {
   const fit = Math.min(780 / img.width, (h - 35) / img.height) * grow;
   round(c, 120, y, 840, h, 36, '#fffdf4');
   c.drawImage(img, 540 - img.width * fit / 2, y + h / 2 - img.height * fit / 2, img.width * fit, img.height * fit);
@@ -319,7 +320,7 @@ function announceScene(c, film, scene, i, local, t, now) {
   }
 }
 
-function logoBadge(c, img, x, y, r) {
+export function logoBadge(c, img, x, y, r) {
   c.save(); circle(c, x, y, r, '#fff'); c.beginPath(); c.arc(x, y, r - 4, 0, 7); c.clip();
   const fit = Math.min((r * 1.6) / img.width, (r * 1.6) / img.height);
   c.drawImage(img, x - img.width * fit / 2, y - img.height * fit / 2, img.width * fit, img.height * fit);
@@ -374,6 +375,7 @@ export function draw(c, film, now) {
   const { script, cuts, speech, duration, phone, scale } = film;
   const t = now - (film.lead || 0); // time on the voice track
   c.setTransform(scale, 0, 0, scale, 0, 0);
+  if (film.board) return drawBoard(c, film, now);
   const endAt = speech + (film.story ? 3 : 0.4);
   if (!film.story) background(c, now); // the announcement draws its own scene below
   if (film.story && t >= speech + 0.2 && t < endAt) { // back to the field, happy

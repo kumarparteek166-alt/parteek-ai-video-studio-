@@ -1,5 +1,5 @@
-import { writeScript, writeStory, speak, speakDialog, cleanScript } from './gemini.js';
-import { parseScript, parseStory, parseAnnounce, productScene, toText } from './script.js';
+import { writeScript, writeStory, writeBoard, speak, speakDialog, cleanScript } from './gemini.js';
+import { parseScript, parseStory, parseBoard, parseAnnounce, productScene, toText } from './script.js';
 import { draw, timeScenes } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,7 +45,7 @@ $('addproduct').onclick = () => addProduct();
 // ---- story mode and shop logo ----
 const showMode = () => {
   const announce = $('mode').value === 'announce';
-  $('storybox').hidden = $('mode').value !== 'story';
+  $('storybox').hidden = !['story', 'board'].includes($('mode').value);
   $('announcebox').hidden = !announce; $('ownbox').hidden = announce;
   $('topiclabel').textContent = announce ? 'शीर्षक (जैसे: लोहड़ी की शुभकामनाएँ)' : 'Topic (Hindi or English)';
 };
@@ -177,12 +177,14 @@ async function make(demo) {
   busy = true; $('generate').disabled = $('demo').disabled = true;
   const audio = new AudioContext(); // created during the tap so Android allows sound
   let lock;
-  const story = !demo && $('mode').value === 'story', episode = Math.max(1, Number($('episode').value) || 1);
+  const board = !demo && $('mode').value === 'board';
+  const story = !demo && ($('mode').value === 'story' || board), episode = Math.max(1, Number($('episode').value) || 1);
   try {
     lock = await navigator.wakeLock?.request('screen').catch(() => null);
     say('1/3 Writing the Hindi script…');
     const script = demo ? cleanScript(DEMO)
       : announce ? parseAnnounce(own)
+      : board ? (own ? parseBoard(own) : await writeBoard(topic, cfg.key))
       : story ? (own ? parseStory(own) : await writeStory(topic, cfg.key, episode))
       : own ? parseScript(own) : await writeScript(topic, cfg.key);
     if (!demo && products.length) {
@@ -190,13 +192,14 @@ async function make(demo) {
       for (const [n, p] of products.entries()) {
         const item = productScene(p.name, p.info, p.file ? await createImageBitmap(p.file) : null);
         if (story) Object.assign(item, { speaker: 'dukandar', name: p.name, narration: (n ? 'साथ में ' : 'हमारे पास ') + item.narration });
+        if (board) item.board = item.photo ? { type: 'photo', photo: item.photo, items: [p.name] } : { type: 'badges', items: [p.name, ...item.points].slice(0, 3) };
         items.push(item);
       }
       const at = own ? script.scenes.length : script.scenes.length - 1; // before Gemini's closing advice
       for (const item of items) item.speaker = item.speaker || 'dukandar';
       script.scenes.splice(at, 0, ...items);
     }
-    if (own && topic && !demo) script.title = topic; // shown as the heading
+    if (own && topic && !demo && !board) script.title = topic; // shown as the heading
     let voice = null;
     if (!demo) {
       say('2/3 Creating the Hindi voice… (can take a minute)');
@@ -220,7 +223,8 @@ async function make(demo) {
         return Math.min(1, (sum / n) * 7);
       };
     }
-    if (story) { film.lead = 0.8; film.duration = Math.max(61, speech + film.lead + 7); }
+    if (board) { film.board = true; film.duration = speech + 4; }
+    else if (story) { film.lead = 0.8; film.duration = Math.max(61, speech + film.lead + 7); }
     if (announce) { film.announce = true; film.lead = 2; film.duration = speech + film.lead + 5; }
     await document.fonts.ready;
     const blob = await record(film, voice, audio);
@@ -248,8 +252,8 @@ async function preview() {
   busy = true; $('generate').disabled = $('demo').disabled = $('preview').disabled = true;
   try {
     say('स्क्रिप्ट लिखी जा रही है…');
-    const story = $('mode').value === 'story';
-    const script = story ? await writeStory(topic, cfg.key, Math.max(1, Number($('episode').value) || 1)) : await writeScript(topic, cfg.key);
+    const mode = $('mode').value, story = mode === 'story' || mode === 'board';
+    const script = mode === 'board' ? await writeBoard(topic, cfg.key) : story ? await writeStory(topic, cfg.key, Math.max(1, Number($('episode').value) || 1)) : await writeScript(topic, cfg.key);
     $('own').value = toText(script, story);
     $('own').oninput();
     $('own').rows = 16;

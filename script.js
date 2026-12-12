@@ -38,9 +38,12 @@ export function parseStory(text) {
 // Turns a generated script into the editable text that parseScript / parseStory read back.
 export function toText(script, story) {
   const flat = (s) => s.replace(/\s+/g, ' ').trim();
-  return script.scenes.map((s) => {
+  const first = script.board ? `शीर्षक: ${flat(script.title)}\n\n` : '';
+  const kind = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [v, k]));
+  return first + script.scenes.map((s) => {
     const head = story ? [`${s.speaker === 'dukandar' ? 'लोहान जी' : 'रामपाल'}: ${flat(s.narration)}`] : [flat(s.heading) || 'सीन', flat(s.narration)];
-    return [...head, ...s.points.map((p) => '- ' + flat(p))].join('\n');
+    const board = s.board && kind[s.board.type] ? [`* ${kind[s.board.type]} ${s.board.items.map(flat).join(' | ')}`] : [];
+    return [...head, ...board, ...(script.board ? [] : s.points.map((p) => '- ' + flat(p)))].join('\n');
   }).join('\n\n');
 }
 
@@ -53,4 +56,28 @@ export function parseAnnounce(text) {
   });
   if (!scenes.length) throw new Error('शुभकामना या ऑफ़र की बात लिखें।');
   return { title: 'PARTEEK TRADING COMPANY', scenes };
+}
+
+// Board story: speaker lines as in parseStory, plus "* kind item | item" lines that set the board.
+const KINDS = { सवाल: 'question', पत्ती: 'leaf', तुलना: 'compare', मौसम: 'weather', पौधा: 'plant', काम: 'steps', बैज: 'badges' };
+export function parseBoard(text) {
+  let title = '', subtitle = '';
+  const boards = [], rest = [];
+  let turn = -1;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    const head = /^शीर्षक\s*[:：]\s*(.+)$/.exec(line);
+    if (head) { [title, subtitle = ''] = head[1].split('|').map((s) => s.trim()); continue; }
+    if (line.startsWith('*')) {
+      const [kind, ...words] = line.slice(1).trim().split(/\s+/);
+      if (!KINDS[kind]) throw new Error(`बोर्ड की लाइन "${line}" समझ नहीं आई। * के बाद लिखें: ${Object.keys(KINDS).join(', ')}`);
+      boards[Math.max(0, turn)] = { type: KINDS[kind], items: words.join(' ').split('|').map((s) => s.trim()) };
+      continue;
+    }
+    if (/^(रामपाल|रामू|किसान|rampal|दुकानदार|लोहान(?:\s*जी)?|lohan(?:\s*ji)?)\s*[:：-]/i.test(line)) turn++;
+    rest.push(line);
+  }
+  const script = parseStory(rest.join('\n'));
+  script.scenes.forEach((s, i) => { s.board = boards[i]; });
+  return { ...script, title: title || script.title, subtitle };
 }
