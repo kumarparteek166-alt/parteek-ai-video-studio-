@@ -7,7 +7,26 @@ const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
 const SPOTS = [[/सफ़ेद|सफेद|white/i, '#ffffff'], [/कत्थई|भूर|brown/i, '#8d3b12'], [/पील|yellow/i, '#fdd835'], [/काल|black/i, '#1f1f1f']];
 const spotColor = (text) => SPOTS.find(([re]) => re.test(text))?.[1];
 
-function leaf(c, x, y, s, spots) {
+const GRASS = /गेहूं|गेहूँ|धान|गन्ना|गन्ने|मक्का|मक्की|जौ(?![\u0900-\u097F])|बाजरा|बाजरे|ज्वार|wheat|paddy|rice|maize/i;
+// Long narrow blade for wheat, paddy, sugarcane and maize; stripes for rust-like symptoms.
+function blade(c, x, y, s, spots, stripes) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.rotate(0.22);
+  const outline = () => { c.beginPath(); c.moveTo(8, -180); c.bezierCurveTo(62, -90, 58, 60, 20, 180); c.lineTo(-20, 180); c.bezierCurveTo(-55, 40, -38, -90, 8, -180); };
+  outline(); c.fillStyle = '#7cb342'; c.fill();
+  c.save(); outline(); c.clip();
+  c.strokeStyle = '#558b2f'; c.lineWidth = 3;
+  for (const dx of [-26, -9, 9, 26]) { c.beginPath(); c.moveTo(dx, 180); c.quadraticCurveTo(dx * 1.3, 0, 8, -175); c.stroke(); }
+  if (spots && stripes) {
+    c.strokeStyle = spots; c.lineWidth = 9; c.lineCap = 'round'; c.setLineDash([16, 9]);
+    for (const [dx, a, b] of [[-18, -90, 90], [2, -130, 140], [22, -60, 120]]) { c.beginPath(); c.moveTo(dx, a); c.lineTo(dx, b); c.stroke(); }
+  } else if (spots) for (let i = 0; i < 16; i++) circle(c, Math.sin(i * 2.4) * (8 + (i % 4) * 8), -115 + i * 16, 7 + (i % 3) * 3, spots);
+  c.restore();
+  outline(); c.lineWidth = 6; c.strokeStyle = '#33691e'; c.stroke();
+  c.restore();
+}
+
+function leaf(c, x, y, s, spots, crop = '') {
+  if (GRASS.test(crop)) return blade(c, x, y, s, spots, /धारी|धारिया|धारियाँ|रतुआ|stripe/i.test(crop));
   c.save(); c.translate(x, y); c.scale(s, s);
   c.beginPath(); c.moveTo(0, -170); c.bezierCurveTo(150, -110, 130, 90, 0, 150); c.bezierCurveTo(-130, 90, -150, -110, 0, -170);
   c.fillStyle = '#7cb342'; c.fill(); c.lineWidth = 7; c.strokeStyle = '#33691e'; c.stroke();
@@ -35,14 +54,15 @@ function pill(c, text, x, y, w, fill, color = '#fff', size = 34) {
 }
 
 // Everything on the board sits inside x 80..1000, y 290..690.
-function paintBoard(c, board, local, steps) {
+function paintBoard(c, board, local, steps, title) {
   const [a = '', b = '', d = ''] = board.items;
+  const crop = [title, ...board.items].join(' ');
   if (board.type === 'leaf') {
-    leaf(c, b ? 300 : 540, 455, 1, spotColor(a) || '#ffffff');
+    leaf(c, b ? 300 : 540, 455, 1, spotColor(a) || '#ffffff', crop);
     if (b) { pill(c, b, 730, 420, 500, GREEN); pill(c, a, 300, 655, 420, '#fff', GREEN); }
     else pill(c, a, 540, 655, 700, '#fff', GREEN);
   } else if (board.type === 'compare') {
-    leaf(c, 310, 485, 0.8, spotColor(a) || '#ffffff'); leaf(c, 770, 485, 0.8, spotColor(b) || '#8d3b12');
+    leaf(c, 310, 485, 0.8, spotColor(a) || '#ffffff', crop); leaf(c, 770, 485, 0.8, spotColor(b) || '#8d3b12', crop);
     pill(c, a, 310, 648, 430, '#fff', GREEN); pill(c, b, 770, 648, 430, '#8d3b12');
     if (d) pill(c, d, 540, 312, 380, '#37474f');
   } else if (board.type === 'weather') {
@@ -71,7 +91,7 @@ function paintBoard(c, board, local, steps) {
     photoCard(c, board.photo, 310, 290, 1); textBlock(c, a, 540, 650, 850, 46, GREEN, 1, 900);
   } else if (board.type === 'question') {
     textBlock(c, a, 540, 350, 840, 50, GREEN, 2, 900);
-    leaf(c, 480, 535, 0.82, spotColor(a)); textBlock(c, '?', 690, 500 + Math.sin(local * 4) * 10, 120, 150, GOLD, 1, 900);
+    leaf(c, 480, 535, 0.82, spotColor(a), crop); textBlock(c, '?', 690, 500 + Math.sin(local * 4) * 10, 120, 150, GOLD, 1, 900);
   } else { // badges
     board.items.slice(0, 3).forEach((item, i) => {
       const k = ease((local - i * 0.4) / 0.4);
@@ -153,7 +173,7 @@ export function drawBoard(c, film, now) {
   c.restore();
   c.strokeStyle = GOLD; c.lineWidth = 8; c.beginPath(); c.roundRect(40, 260, 1000, 1040, 40); c.stroke();
   round(c, 70, 285, 940, 420, 30, CREAM);
-  paintBoard(c, board, done ? now - speech : now - cuts[at], steps);
+  paintBoard(c, board, done ? now - speech : now - cuts[at], steps, script.title);
 
   if (!done) captions(c, scene, local, (i + 1 < cuts.length ? cuts[i + 1] : speech) - cuts[i]);
   round(c, 60, 1560, 960, 180, 44, GOLD); round(c, 68, 1568, 944, 164, 38, '#173d24');
