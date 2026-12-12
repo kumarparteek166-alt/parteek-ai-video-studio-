@@ -185,12 +185,7 @@ async function make(demo) {
         return Math.min(1, (sum / n) * 7);
       };
     }
-    if (story) {
-      const load = async (src) => { const img = new Image(); img.src = src; await img.decode(); return img; };
-      film.lead = 2.5; film.duration += film.lead;
-      const layers = async (n) => ({ base: await load(n + '-base.webp'), head: await load(n + '-head.webp'), hand: await load(n + '-hand.webp') });
-      film.cast = { ramu: await layers('rampal'), dukandar: await layers('lohan') };
-    }
+    if (story) { film.lead = 0.8; film.duration = Math.max(61, speech + film.lead + 7); }
     await document.fonts.ready;
     const blob = await record(film, voice, audio);
     await navigator.storage?.persist?.();

@@ -31,9 +31,9 @@ Never put the key in a GitHub file or send it in a chat.
 - Product: add a name, up to 3 points and a photo. It appears as its own scene and is spoken aloud.
 
 ## Story series and logo
-- Choose the story mode for Rampal (farmer) and Lohan ji (shopkeeper) talking. Each is drawn from three layers (body, head, hand),
-  cut from character-reference.png, so the head, hand and lips can move. The episode number goes up after each video.
-- In each episode Rampal walks into the shop, asks a question and Lohan ji answers. Their lips move with the voice.
+- Choose the story mode. Rampal (farmer) is drawn in his field, walks to the shop and asks Lohan ji (shopkeeper).
+  Both are full-body 2D characters drawn by cast.js, based on character-reference.png.
+- With your own story, Rampal's first line is spoken in the field and on the way. His second line is the question in the shop.
 - Your own story: start every line with "रामपाल:" or "लोहान जी:".
 - Add your shop logo in Settings. It is remembered on this phone.
 

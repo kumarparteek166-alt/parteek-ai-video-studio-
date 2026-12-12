@@ -1,3 +1,4 @@
+import { person } from './cast.js';
 // Deterministic 2D animation: draw(ctx, film, t) paints the frame at time t.
 const W = 1080, H = 1920;
 const FONT = '"Noto Sans Devanagari", system-ui, sans-serif';
@@ -146,74 +147,56 @@ function icon(c, name, x, y, s, t) {
   c.restore();
 }
 
-// The two series characters are fixed artwork from the reference poster, so they never change.
-// Mouth outlines in each artwork's own pixels, for lip movement.
-const at = (ox, oy, pts) => pts.map(([x, y]) => [ox + x / 5, oy + y / 5]);
-const MOUTHS = {
-  ramu: { skin: '#fbb274', pts: at(360, 330, [[275, 245], [500, 262], [770, 245], [735, 335], [660, 425], [560, 450], [465, 442], [385, 400], [318, 322]]) },
-  dukandar: { skin: '#fdbf86', pts: at(260, 190, [[298, 200], [500, 245], [765, 262], [722, 332], [625, 408], [505, 428], [418, 402], [345, 318]]) },
-};
-
-function lips(c, img, mouth, open) {
-  const path = () => { c.beginPath(); mouth.pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
-  const top = Math.min(...mouth.pts.map((p) => p[1]));
-  c.save(); // paint skin over the drawn mouth, without touching the moustache above it
-  c.beginPath(); c.rect(0, top, img.width, img.height); c.clip();
-  path(); c.fillStyle = c.strokeStyle = mouth.skin; c.lineWidth = 7; c.lineJoin = 'round'; c.fill(); c.stroke();
-  c.restore();
-  c.save(); // then draw the same mouth again, only as open as the voice is loud
-  c.translate(0, top); c.scale(1, open); c.translate(0, -top);
-  path(); c.lineWidth = 3; c.strokeStyle = '#4a1c10'; c.stroke(); c.clip(); c.drawImage(img, 0, 0);
-  c.restore();
-}
-
-// Joints in artwork pixels, and how far each part turns.
-const RIGS = {
-  ramu: { elbow: [70, 746], neck: [430, 456], swing: 0.09, eyes: [[403, 282, 31, 27], [511, 280, 29, 26]], lid: '#fbb274', blink: 0 },
-  dukandar: { elbow: [140, 640], neck: [410, 300], swing: 0.11, eyes: [[318, 130, 22, 18], [423, 145, 22, 18]], lid: '#fdbf86', blink: 1.7 },
-};
-function joint(c, [x, y], angle, paint) {
-  c.save(); c.translate(x, y); c.rotate(angle); c.translate(-x, -y); paint(); c.restore();
-}
-
-function character(c, art, rig, mouth, x, bottom, width, talking, level, t) {
-  const img = art.base;
-  const h = img.height * (width / img.width);
-  c.save(); c.translate(x, bottom);
-  if (talking) { c.translate(0, -level * 16); c.rotate(Math.sin(t * 5) * 0.012); c.scale(1.04, 1.04 + level * 0.012); }
-  else c.scale(0.95, 0.95 + Math.sin(t * 2 + x) * 0.003);
-  c.translate(-width / 2, -h); c.scale(width / img.width, width / img.width);
-  c.drawImage(img, 0, 0);
-  // Hands beat time while speaking; the head nods while speaking or listening.
-  const hand = talking ? Math.sin(t * 4.2) * rig.swing + Math.sin(t * 7.3) * rig.swing * 0.35 : Math.sin(t * 1.4) * 0.015;
-  const head = talking ? Math.sin(t * 2.7) * 0.035 + level * 0.02 : Math.max(0, Math.sin(t * 1.9)) ** 6 * 0.03;
-  joint(c, rig.elbow, hand, () => c.drawImage(art.hand, 0, 0));
-  joint(c, rig.neck, head, () => {
-    c.drawImage(art.head, 0, 0);
-    lips(c, art.head, mouth, talking ? Math.max(0.15, Math.min(1.1, 0.12 + level)) : 0.15);
-    if ((t + rig.blink) % 3.6 < 0.14) for (const [ex, ey, rx, ry] of rig.eyes) {
-      c.fillStyle = rig.lid; c.beginPath(); c.ellipse(ex, ey, rx, ry, 0, 0, 7); c.fill();
-      c.strokeStyle = '#3a1d10'; c.lineWidth = 5; c.beginPath(); c.moveTo(ex - rx + 3, ey + 3); c.quadraticCurveTo(ex, ey + ry * 0.7, ex + rx - 3, ey + 3); c.stroke();
-    }
-  });
-  c.restore();
-}
-
+// ---- story series: field, road, shop ----
+const SIZE = 0.8, GROUND = 1610;
 function nameTag(c, name, x, talking) {
-  round(c, x - 140, 1628, 280, 66, 33, talking ? '#ffb300' : '#0b2118ee');
-  textBlock(c, name, x, 1662, 250, 38, talking ? '#1c1400' : '#fff', 1);
+  round(c, x - 140, 1622, 280, 56, 28, talking ? '#ffb300' : '#0b2118ee');
+  textBlock(c, name, x, 1651, 250, 34, talking ? '#1c1400' : '#fff', 1);
 }
 
-function cast(c, film, talker, level, t) {
-  const walk = film.lead ? clamp(t / film.lead) : 1; // Rampal walks into the shop
-  const rx = -280 + 555 * walk, bounce = walk < 1 ? Math.abs(Math.sin(t * 9)) * 22 : 0;
-  const r = talker === 'ramu', d = talker === 'dukandar';
-  character(c, film.cast.ramu, RIGS.ramu, MOUTHS.ramu, rx, 1692 - bounce, 530, r, r ? level : 0, t);
-  character(c, film.cast.dukandar, RIGS.dukandar, MOUTHS.dukandar, 805, 1482, 540, d, d ? level : 0, t);
-  round(c, 540, 1470, 540, 222, 14, '#c98d45'); round(c, 525, 1466, 570, 34, 10, '#f2bd70');
-  textBlock(c, 'PARTEEK TRADING COMPANY', 810, 1545, 490, 32, '#fff', 1, 900);
-  textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', 810, 1593, 490, 30, '#fff', 1);
-  if (walk >= 1) nameTag(c, 'रामपाल', 275, r); nameTag(c, 'लोहान जी', 810, d);
+// Rampal in his own field. p runs 0..1; he walks in, stops and then thinks or smiles.
+function fieldStage(c, p, now, o) {
+  background(c, now);
+  for (let row = 0; row < 3; row++)
+    for (let i = 0; i < 10; i++) plant(c, 30 + i * 112 + row * 40, 1400 + row * 105, 0.7 + row * 0.12, Math.sin(now * 2 + i + row) * 0.08);
+  if (o.sick) for (let i = 0; i < 4; i++) { // yellowing patch he is worried about
+    c.save(); c.filter = 'sepia(1) saturate(2.6)'; plant(c, 660 + i * 85, 1640, 1.35, 0.2 + Math.sin(now + i) * 0.05); c.restore();
+  }
+  const walk = clamp(p / 0.45), walking = walk < 1;
+  person(c, 'ramu', { x: -200 + 620 * walk, y: GROUND, scale: SIZE, t: now, walking, dir: 1, look: 0.7,
+    pose: o.pose, mood: o.mood, mouth: o.mouth });
+  if (!walking && o.pose === 'think') { // thought bubble
+    circle(c, 590, 930, 16, '#fff'); circle(c, 640, 880, 28, '#fff'); circle(c, 760, 760, 115, '#fff');
+    textBlock(c, '?', 760, 765, 150, 150, '#e65100', 1, 900);
+  }
+}
+
+function roadStage(c, p, now, mouth) {
+  background(c, now);
+  c.fillStyle = '#b98b57'; c.fillRect(0, 1540, W, 200);
+  // the shop from outside, getting closer
+  const x = 1080 - 520 * ease(p);
+  round(c, x, 820, 600, 830, 12, '#f2cf8d'); round(c, x - 30, 800, 660, 190, 18, '#1b5e3a');
+  textBlock(c, 'PARTEEK TRADING COMPANY', x + 300, 865, 580, 42, '#ffd54a', 1, 900);
+  textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', x + 300, 935, 580, 36, '#fff', 1);
+  round(c, x + 160, 1110, 280, 540, 8, '#5d3a22'); round(c, x + 185, 1135, 230, 515, 4, '#8a5a36');
+  person(c, 'ramu', { x: 150 + 330 * ease(p), y: GROUND, scale: SIZE, t: now, walking: true, dir: 1, look: 1, mouth });
+}
+
+function shopStage(c, film, o) {
+  const { now, talker, mouth, enter, turn } = o;
+  shop(c);
+  const walk = clamp(enter), r = talker === 'ramu', d = talker === 'dukandar';
+  const first = o.asking;
+  person(c, 'ramu', { x: -180 + 470 * walk, y: GROUND, scale: SIZE, t: now, walking: walk < 1, dir: 1, look: 0.7,
+    pose: r ? (first ? 'ask' : o.last ? 'happy' : 'explain') : 'idle', mouth: r ? mouth : 0, mood: r && first ? 'worried' : 'happy' });
+  person(c, 'dukandar', { x: 785, y: 1605, scale: SIZE, t: now, look: -0.7,
+    pose: d ? (turn % 4 < 2 ? 'explain' : 'point') : 'idle', mouth: d ? mouth : 0 });
+  round(c, 520, 1320, 530, 320, 14, '#c98d45'); round(c, 505, 1300, 552, 40, 10, '#f2bd70');
+  textBlock(c, 'PARTEEK TRADING COMPANY', 785, 1430, 490, 32, '#fff', 1, 900);
+  textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', 785, 1485, 490, 30, '#fff', 1);
+  if (walk >= 1) nameTag(c, 'रामपाल', 290, r);
+  nameTag(c, 'लोहान जी', 810, d);
 }
 
 function points(c, list, local, y0) {
@@ -232,17 +215,30 @@ function photoCard(c, img, y, h, grow) {
   c.drawImage(img, 540 - img.width * fit / 2, y + h / 2 - img.height * fit / 2, img.width * fit, img.height * fit);
 }
 
-function storyScene(c, film, scene, local, t) {
+// The first farmer line starts in the field and continues while he walks to the shop.
+function storyScene(c, film, i, local, length, t, now) {
+  const scene = film.script.scenes[i];
+  const talking = t >= 0 && t < film.speech;
+  const mouth = talking && film.level ? film.level(t) : 0;
+  const hasField = film.script.scenes[0].speaker === 'ramu' && film.script.scenes.length > 2;
+  const p = clamp(local / length);
+  let inShop = false;
+  if (hasField && i === 0 && p < 0.55) fieldStage(c, p / 0.55, now, { sick: true, pose: 'think', mood: 'worried', mouth });
+  else if (hasField && i === 0 && p < 0.82) roadStage(c, (p - 0.55) / 0.27, now, mouth);
+  else {
+    inShop = true;
+    const enter = !hasField ? (local + (i ? 9 : 0)) / 1.6 : i === 0 ? (p - 0.82) / 0.16 : 1;
+    c.save(); camera(c, film, t);
+    shopStage(c, film, { now, mouth, enter, turn: i, talker: talking ? scene.speaker : '', asking: i === (hasField ? 1 : 0), last: i === film.script.scenes.length - 1 });
+    c.restore();
+  }
   round(c, 60, 215, 960, 150, 40, '#0b2118f2');
   textBlock(c, scene.heading || film.script.title, 540, 292, 880, 54, '#fff');
+  if (!inShop) return;
   if (scene.photo) {
     photoCard(c, scene.photo, 390, 360, 1);
-    textBlock(c, scene.name, 540, 790, 900, 48, '#fff', 1, 900);
+    textBlock(c, scene.name, 540, 790, 900, 48, '#17362a', 1, 900);
   } else if (scene.points.length) points(c, scene.points, local, 420);
-  else icon(c, scene.icon, 540, 600, 0.85 * pop(local / 0.6) || 0.01, local);
-  c.save(); camera(c, film, t);
-  cast(c, film, t >= 0 && t < film.speech ? scene.speaker : '', t >= 0 && film.level ? film.level(t) : 0, t + (film.lead || 0));
-  c.restore();
 }
 
 function logoBadge(c, img, x, y, r) {
@@ -300,9 +296,13 @@ export function draw(c, film, now) {
   const { script, cuts, speech, duration, phone, scale } = film;
   const t = now - (film.lead || 0); // time on the voice track
   c.setTransform(scale, 0, 0, scale, 0, 0);
-  if (film.story) { c.save(); camera(c, film, t); shop(c); c.restore(); } else background(c, now);
-  if (t >= speech + 0.4) { // end card
-    const a = ease((t - speech - 0.4) / 0.8);
+  const endAt = speech + (film.story ? 3 : 0.4);
+  if (!film.story) background(c, now);
+  if (film.story && t >= speech + 0.2 && t < endAt) { // back to the field, happy
+    fieldStage(c, (t - speech - 0.2) / 2.2, now, { pose: 'happy', mouth: 0 });
+  } else if (t >= endAt) { // end card
+    if (film.story) shop(c);
+    const a = ease((t - endAt) / 0.8);
     c.globalAlpha = a;
     round(c, 70, 520, 940, 760, 48, '#0b2118f2');
     if (film.logo) logoBadge(c, film.logo, 540, 730, 135);
@@ -318,7 +318,7 @@ export function draw(c, film, now) {
     const scene = script.scenes[i], local = t - cuts[i];
     const end = i + 1 < cuts.length ? cuts[i + 1] : speech;
     if (film.story) {
-      storyScene(c, film, scene, local, t);
+      storyScene(c, film, i, local, end - cuts[i], t, now);
       caption(c, scene, local, end - cuts[i], 1710);
     } else {
     const slide = (1 - ease(local / 0.6)) * W;

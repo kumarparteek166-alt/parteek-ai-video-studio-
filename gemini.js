@@ -99,9 +99,10 @@ speaker "dukandar" is Lohan ji (लोहान जी), the friendly, honest ag
 Topic: ${topic}
 Rules:
 - Natural spoken Hindi in Devanagari script.
-- The story: Rampal walks into the shop, greets Lohan ji and asks ONE clear question about the topic.
-  Lohan ji answers it step by step. Rampal may ask one short follow-up and thanks him near the end.
-- 6 to 9 turns. The first turn is ramu's greeting and question. All turns total 140 to 170 words.
+- Turn 1: ramu is alone in his field. He says what problem he sees (25 to 35 words) and decides to ask Lohan ji. No greeting yet.
+- Turn 2: ramu, now in the shop, greets Lohan ji and asks ONE clear question about the topic.
+- Lohan ji then answers step by step. Rampal may ask one short follow-up and thanks him near the end.
+- 7 to 9 turns. All turns total 140 to 170 words.
 - The last turn is by dukandar and advises consulting a local agriculture expert.
 - Each turn: narration is exactly what that character says (no name prefix), heading is the topic of the moment in at most 4 words,
   points has 0 to 2 key takeaways of at most 6 words.
