@@ -31,6 +31,10 @@ Never put the key in a GitHub file or send it in a chat.
 - Products: add up to 5, each with a name, up to 3 points and a photo. Each gets its own scene and is spoken aloud.
   Every product makes the video longer (about 8 s each).
 
+## Check the script before making the video
+Type a topic and tap "पहले स्क्रिप्ट दिखाएँ". Edit the text in the script box, then tap Generate video.
+The box keeps the script, so clear it before using a new topic with Generate video directly.
+
 ## Story series and logo
 - Choose the story mode. Rampal (farmer) is drawn in his field, walks to the shop and asks Lohan ji (shopkeeper).
   Both are full-body 2D characters drawn by cast.js, based on character-reference.png.

@@ -1,5 +1,5 @@
 import { writeScript, writeStory, speak, speakDialog, cleanScript } from './gemini.js';
-import { parseScript, parseStory, productScene } from './script.js';
+import { parseScript, parseStory, productScene, toText } from './script.js';
 import { draw, timeScenes } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -186,6 +186,7 @@ async function make(demo) {
       const at = own ? script.scenes.length : script.scenes.length - 1; // before Gemini's closing advice
       script.scenes.splice(at, 0, ...items);
     }
+    if (own && topic && !demo) script.title = topic; // shown as the heading
     let voice = null;
     if (!demo) {
       say('2/3 Creating the Hindi voice… (can take a minute)');
@@ -226,6 +227,29 @@ async function make(demo) {
     busy = false; $('generate').disabled = $('demo').disabled = false;
   }
 }
+async function preview() {
+  if (busy) return;
+  const cfg = settings(), topic = $('topic').value.trim();
+  if (!cfg.key) { $('settings').open = true; return say('Settings में Gemini API key डालकर Save करें।'); }
+  if (!topic) return say('पहले ऊपर topic लिखें।');
+  if ($('own').value.trim() && !confirm('बॉक्स में पहले से स्क्रिप्ट है। उसे हटाकर नई लिखें?')) return;
+  busy = true; $('generate').disabled = $('demo').disabled = $('preview').disabled = true;
+  try {
+    say('स्क्रिप्ट लिखी जा रही है…');
+    const story = $('mode').value === 'story';
+    const script = story ? await writeStory(topic, cfg.key, Math.max(1, Number($('episode').value) || 1)) : await writeScript(topic, cfg.key);
+    $('own').value = toText(script, story);
+    $('own').oninput();
+    $('own').rows = 16;
+    $('own').scrollIntoView({ behavior: 'smooth' });
+    say('स्क्रिप्ट नीचे बॉक्स में है। पढ़ें, बदलें, फिर "Generate video" दबाएँ।');
+  } catch (e) {
+    say('Failed: ' + e.message);
+  } finally {
+    busy = false; $('generate').disabled = $('demo').disabled = $('preview').disabled = false;
+  }
+}
+$('preview').onclick = preview;
 $('generate').onclick = () => make(false);
 $('demo').onclick = () => make(true);
 showLibrary().catch((e) => say('Could not open the video library: ' + e.message));

@@ -34,3 +34,12 @@ export function parseStory(text) {
   for (const s of scenes) s.icon = iconFor(s.narration);
   return { title: scenes[0].narration.slice(0, 60), scenes };
 }
+
+// Turns a generated script into the editable text that parseScript / parseStory read back.
+export function toText(script, story) {
+  const flat = (s) => s.replace(/\s+/g, ' ').trim();
+  return script.scenes.map((s) => {
+    const head = story ? [`${s.speaker === 'dukandar' ? 'लोहान जी' : 'रामपाल'}: ${flat(s.narration)}`] : [flat(s.heading) || 'सीन', flat(s.narration)];
+    return [...head, ...s.points.map((p) => '- ' + flat(p))].join('\n');
+  }).join('\n\n');
+}
