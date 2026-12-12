@@ -147,12 +147,34 @@ function icon(c, name, x, y, s, t) {
 }
 
 // The two series characters are fixed artwork from the reference poster, so they never change.
-function character(c, img, name, x, bottom, width, talking, level, t) {
+// Mouth outlines in each artwork's own pixels, for lip movement.
+const at = (ox, oy, pts) => pts.map(([x, y]) => [ox + x / 5, oy + y / 5]);
+const MOUTHS = {
+  ramu: { skin: '#fbb274', pts: at(360, 330, [[275, 245], [500, 262], [770, 245], [735, 335], [660, 425], [560, 450], [465, 442], [385, 400], [318, 322]]) },
+  dukandar: { skin: '#fdbf86', pts: at(260, 190, [[298, 200], [500, 245], [765, 262], [722, 332], [625, 408], [505, 428], [418, 402], [345, 318]]) },
+};
+
+function lips(c, img, mouth, open) {
+  const path = () => { c.beginPath(); mouth.pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
+  const top = Math.min(...mouth.pts.map((p) => p[1]));
+  c.save(); // paint skin over the drawn mouth, without touching the moustache above it
+  c.beginPath(); c.rect(0, top, img.width, img.height); c.clip();
+  path(); c.fillStyle = c.strokeStyle = mouth.skin; c.lineWidth = 7; c.lineJoin = 'round'; c.fill(); c.stroke();
+  c.restore();
+  c.save(); // then draw the same mouth again, only as open as the voice is loud
+  c.translate(0, top); c.scale(1, open); c.translate(0, -top);
+  path(); c.lineWidth = 3; c.strokeStyle = '#4a1c10'; c.stroke(); c.clip(); c.drawImage(img, 0, 0);
+  c.restore();
+}
+
+function character(c, img, mouth, x, bottom, width, talking, level, t) {
   const h = img.height * (width / img.width);
   c.save(); c.translate(x, bottom);
   if (talking) { c.translate(0, -level * 16); c.rotate(Math.sin(t * 5) * 0.012); c.scale(1.04, 1.04 + level * 0.012); }
   else c.scale(0.95, 0.95 + Math.sin(t * 2 + x) * 0.003);
   c.drawImage(img, -width / 2, -h, width, h);
+  c.translate(-width / 2, -h); c.scale(width / img.width, width / img.width);
+  lips(c, img, mouth, talking ? Math.max(0.15, Math.min(1.1, 0.12 + level)) : 0.15);
   c.restore();
 }
 
@@ -162,13 +184,15 @@ function nameTag(c, name, x, talking) {
 }
 
 function cast(c, film, talker, level, t) {
+  const walk = film.lead ? clamp(t / film.lead) : 1; // Rampal walks into the shop
+  const rx = -280 + 555 * walk, bounce = walk < 1 ? Math.abs(Math.sin(t * 9)) * 22 : 0;
   const r = talker === 'ramu', d = talker === 'dukandar';
-  character(c, film.cast.ramu, 'रामपाल', 275, 1692, 530, r, r ? level : 0, t);
-  character(c, film.cast.dukandar, 'लोहान जी', 805, 1482, 540, d, d ? level : 0, t);
+  character(c, film.cast.ramu, MOUTHS.ramu, rx, 1692 - bounce, 530, r, r ? level : 0, t);
+  character(c, film.cast.dukandar, MOUTHS.dukandar, 805, 1482, 540, d, d ? level : 0, t);
   round(c, 540, 1470, 540, 222, 14, '#c98d45'); round(c, 525, 1466, 570, 34, 10, '#f2bd70');
   textBlock(c, 'PARTEEK TRADING COMPANY', 810, 1545, 490, 32, '#fff', 1, 900);
   textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', 810, 1593, 490, 30, '#fff', 1);
-  nameTag(c, 'रामपाल', 275, r); nameTag(c, 'लोहान जी', 810, d);
+  if (walk >= 1) nameTag(c, 'रामपाल', 275, r); nameTag(c, 'लोहान जी', 810, d);
 }
 
 function points(c, list, local, y0) {
@@ -195,7 +219,7 @@ function storyScene(c, film, scene, local, t) {
     textBlock(c, scene.name, 540, 790, 900, 48, '#fff', 1, 900);
   } else if (scene.points.length) points(c, scene.points, local, 420);
   else icon(c, scene.icon, 540, 600, 0.85 * pop(local / 0.6) || 0.01, local);
-  cast(c, film, t < film.speech ? scene.speaker : '', film.level ? film.level(t) : 0, t);
+  cast(c, film, t >= 0 && t < film.speech ? scene.speaker : '', t >= 0 && film.level ? film.level(t) : 0, t + (film.lead || 0));
 }
 
 function logoBadge(c, img, x, y, r) {
@@ -219,10 +243,31 @@ function brand(c, phone, logo) {
   if (phone) textBlock(c, phone, 540, 1885, 800, 36, '#fff', 1);
 }
 
-export function draw(c, film, t) {
+function shop(c) {
+  c.fillStyle = '#f6e2b8'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#1b5e3a'; c.fillRect(0, 0, W, 200);
+  const colors = ['#43a047', '#1e88e5', '#fb8c00', '#8e24aa', '#e53935', '#fafafa'];
+  for (let row = 0; row < 5; row++) {
+    const y = 560 + row * 220;
+    for (let i = 0; i < 9; i++) {
+      const x = 40 + i * 116, color = colors[(i + row * 2) % colors.length];
+      round(c, x + 22, y - 150, 44, 34, 6, '#455a64');
+      round(c, x, y - 122, 88, 122, 16, color);
+      round(c, x + 10, y - 86, 68, 50, 6, '#fffdf4');
+      circle(c, x + 44, y - 61, 14, '#2e7d32');
+    }
+    c.fillStyle = '#9c6b30'; c.fillRect(0, y, W, 24);
+  }
+  c.fillStyle = '#ffffff55'; c.fillRect(0, 200, W, H);
+  c.fillStyle = '#a1785a'; c.fillRect(0, 1640, W, H - 1640);
+  c.fillStyle = '#8d6549'; for (let x = 0; x < W; x += 180) c.fillRect(x, 1640, 6, H - 1640);
+}
+
+export function draw(c, film, now) {
   const { script, cuts, speech, duration, phone, scale } = film;
+  const t = now - (film.lead || 0); // time on the voice track
   c.setTransform(scale, 0, 0, scale, 0, 0);
-  background(c, t);
+  if (film.story) shop(c); else background(c, now);
   if (t >= speech + 0.4) { // end card
     const a = ease((t - speech - 0.4) / 0.8);
     c.globalAlpha = a;
@@ -271,5 +316,5 @@ export function draw(c, film, t) {
   }
   brand(c, phone, film.logo);
   if (film.episode) { round(c, 590, 170, 430, 44, 22, '#e65100'); textBlock(c, 'किसान ज्ञान श्रृंखला · भाग ' + film.episode, 805, 193, 400, 27, '#fff', 1); }
-  c.fillStyle = '#ffb300'; c.fillRect(0, 0, W * clamp(t / duration), 12);
+  c.fillStyle = '#ffb300'; c.fillRect(0, 0, W * clamp(now / duration), 12);
 }

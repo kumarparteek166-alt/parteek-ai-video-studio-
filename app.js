@@ -106,7 +106,7 @@ async function record(film, voice, audio) {
   await audio.resume();
   rec.start(1000);
   const start = audio.currentTime + 0.1;
-  if (voice) { const src = audio.createBufferSource(); src.buffer = voice; src.connect(out); src.start(start); }
+  if (voice) { const src = audio.createBufferSource(); src.buffer = voice; src.connect(out); src.start(start + (film.lead || 0)); }
   let failed = null;
   const onHide = () => { if (document.hidden) failed = 'Recording stopped because the app went to the background. Keep it open and try again.'; };
   document.addEventListener('visibilitychange', onHide);
@@ -187,12 +187,13 @@ async function make(demo) {
     }
     if (story) {
       const load = async (src) => { const img = new Image(); img.src = src; await img.decode(); return img; };
+      film.lead = 2.5; film.duration += film.lead;
       film.cast = { ramu: await load('rampal.webp'), dukandar: await load('lohan.webp') };
     }
     await document.fonts.ready;
     const blob = await record(film, voice, audio);
     await navigator.storage?.persist?.();
-    await tx('readwrite', (s) => s.put({ id: Date.now(), title: (story ? `भाग ${episode}: ` : '') + (script.title || topic), duration, blob }));
+    await tx('readwrite', (s) => s.put({ id: Date.now(), title: (story ? `भाग ${episode}: ` : '') + (script.title || topic), duration: film.duration, blob }));
     await showLibrary();
     if (story) { $('episode').value = episode + 1; $('episode').onchange(); }
     say('Done. Your video is in "My videos" below.' +
