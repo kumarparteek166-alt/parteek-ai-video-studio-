@@ -1,6 +1,7 @@
 import { writeScript, writeStory, writeBoard, speak, speakDialog, cleanScript } from './gemini.js';
 import { parseScript, parseStory, parseBoard, parseAnnounce, productScene, toText } from './script.js';
 import { draw, timeScenes } from './engine.js';
+import { fixMp4, codecsOf } from './mp4fix.js';
 
 const $ = (id) => document.getElementById(id);
 const settings = () => JSON.parse(localStorage.getItem('pvs') || '{}');
@@ -97,12 +98,17 @@ async function showLibrary() {
     const video = Object.assign(document.createElement('video'), { src: url, controls: true, playsInline: true, preload: 'metadata' });
     const row = Object.assign(document.createElement('div'), { className: 'row' });
     const button = (label, fn) => row.append(Object.assign(document.createElement('button'), { textContent: label, onclick: fn }));
+    const fixed = fixMp4(item.blob), codecs = await codecsOf(item.blob);
+    if (codecs) title.textContent += ` (${codecs})`;
     button('Share', async () => {
-      const file = new File([item.blob], name, { type: item.blob.type.split(';')[0] });
+      const file = new File([await fixed], name, { type: item.blob.type.split(';')[0] });
       if (!navigator.canShare?.({ files: [file] })) return say('Sharing is not supported here. Use Download.');
       await navigator.share({ files: [file], title: item.title }).catch(() => {});
     });
-    button('Download', () => Object.assign(document.createElement('a'), { href: url, download: name }).click());
+    button('Download', async () => {
+      const good = URL.createObjectURL(await fixed); urls.push(good);
+      Object.assign(document.createElement('a'), { href: good, download: name }).click();
+    });
     button('Delete', async () => { if (confirm('Delete this video?')) { await tx('readwrite', (s) => s.delete(item.id)); showLibrary(); } });
     box.append(title, video, row); $('library').append(box);
   }
@@ -110,7 +116,7 @@ async function showLibrary() {
 
 // ---- recording ----
 function pickType() {
-  return ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+  return ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d0028,mp4a.40.2', 'video/mp4;codecs=avc1.42e028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
     .find((t) => MediaRecorder.isTypeSupported(t));
 }
 
@@ -150,7 +156,7 @@ async function record(film, voice, audio) {
   document.removeEventListener('visibilitychange', onHide);
   canvas.hidden = true;
   if (failed) throw new Error(failed);
-  return new Blob(chunks, { type });
+  return fixMp4(new Blob(chunks, { type }));
 }
 
 const DEMO = {
@@ -241,7 +247,7 @@ async function make(demo) {
     if (story) { $('episode').value = episode + 1; $('episode').onchange(); }
     say('Done. Your video is in "My videos" below.' +
       (film.duration > 95 ? ' Note: it is longer than 90 s.' : '') +
-      (blob.type.includes('mp4') ? '' : ' This browser could only save WEBM, not MP4. Update Chrome.'));
+      (/avc1\+mp4a|mp4a\+avc1/.test(await codecsOf(blob)) ? '' : ' चेतावनी: इस फोन के Chrome ने H.264/AAC MP4 नहीं बनाया, WhatsApp पर न चले तो Chrome अपडेट करें।'));
   } catch (e) {
     say('Failed: ' + e.message);
   } finally {

@@ -52,6 +52,10 @@ You can pick up to two real photos; they replace the drawn leaves. Use your own 
 - Your own story: start every line with "रामपाल:" or "लोहान जी:".
 - Add your shop logo in Settings. It is remembered on this phone.
 
+## Sharing
+Videos are rewritten as ordinary MP4 (mp4fix.js) so WhatsApp, YouTube and Instagram see the full length.
+Videos made earlier are repaired when you tap Share or Download again.
+
 ## Good to know
 - Recording takes as long as the video (60-90 s). Keep the app open and the screen on.
 - Videos are stored only on this phone. Clearing Chrome's site data deletes them, so use Download or Share
