@@ -21,6 +21,12 @@ Open that address in Chrome, tap the three dots, then "Add to Home screen" > Ins
 2. In the app: Settings > paste the key > Save.
 Never put the key in a GitHub file or send it in a chat.
 
+## Sarvam AI voice (optional)
+1. Sign up at dashboard.sarvam.ai and copy your API key.
+2. In the app: Settings > आवाज़ किससे बने > Sarvam AI, paste the key, Save.
+Gemini still writes the script. With your own script, no Gemini key is needed.
+Sarvam charges per character; check current prices and free credit on sarvam.ai.
+
 ## Check it works
 1. Tap "Test render without API key". Wait about one minute. A silent video should appear in My videos.
 2. Type a topic and tap Generate video. Listen to it fully before posting and check the farming advice.
@@ -69,5 +75,5 @@ Videos made earlier are repaired when you tap Share or Download again.
   address could read it, so only publish code you trust there. Set a spending limit if billing is on.
 
 ## Files
-index.html (screen), app.js (recording, library), engine.js (animation), gemini.js (script and voice),
+index.html (screen), app.js (recording, library), engine.js (animation), gemini.js (script and voice), sarvam.js (Sarvam voice),
 sw.js + manifest.webmanifest + icons (installable app).

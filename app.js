@@ -1,6 +1,7 @@
 import { writeScript, writeStory, writeBoard, speak, speakGroups, pairUp, cleanScript } from './gemini.js';
 import { parseScript, parseStory, parseBoard, parseAnnounce, productScene, toText } from './script.js';
 import { SPEAKERS } from './speakers.js';
+import { speakSarvam, SARVAM_VOICES } from './sarvam.js';
 import { draw, timeScenes } from './engine.js';
 import { fixMp4, codecsOf } from './mp4fix.js';
 
@@ -10,12 +11,12 @@ const say = (msg, p) => { $('status').textContent = msg; $('bar').hidden = p ===
 
 // ---- settings ----
 for (const [k, v] of Object.entries(settings())) if ($(k)) $(k).value = v;
-if (!settings().key) $('settings').open = true;
+if (!settings().key && !settings().skey) $('settings').open = true;
 $('save').onclick = () => {
-  localStorage.setItem('pvs', JSON.stringify({ key: $('key').value.trim(), voice: $('voice').value, phone: $('phone').value.trim(), res: $('res').value }));
+  localStorage.setItem('pvs', JSON.stringify({ key: $('key').value.trim(), voice: $('voice').value, tts: $('tts').value, skey: $('skey').value.trim(), svoice: $('svoice').value, phone: $('phone').value.trim(), res: $('res').value }));
   $('settings').open = false; say('Settings saved on this phone.');
 };
-$('forget').onclick = () => { $('key').value = ''; $('save').onclick(); say('API key deleted from this phone.'); };
+$('forget').onclick = () => { $('key').value = $('skey').value = ''; $('save').onclick(); say('API keys deleted from this phone.'); };
 
 // ---- remember what was typed ----
 for (const id of ['own', 'announce']) {
@@ -194,7 +195,10 @@ async function make(demo) {
   const announce = !demo && $('mode').value === 'announce';
   const own = $(announce ? 'announce' : 'own').value.trim();
   const products = rows().map((r) => ({ name: r.querySelector('.pname').value.trim(), info: r.querySelector('.pinfo').value, file: r.querySelector('.pphoto').files[0] })).filter((p) => p.name);
-  if (!demo && !cfg.key) { $('settings').open = true; return say('Add your Gemini API key in Settings, then press Save.'); }
+  const sarvam = cfg.tts === 'sarvam';
+  // With your own script and a Sarvam voice, Gemini is not needed at all.
+  if (!demo && !cfg.key && !(sarvam && own)) { $('settings').open = true; return say('Add your Gemini API key in Settings, then press Save.'); }
+  if (!demo && sarvam && !cfg.skey) { $('settings').open = true; return say('Settings में Sarvam API key डालकर Save करें।'); }
   if (announce && !own) return say('लोहान जी क्या बोलेंगे, वह लिखें।');
   if (!demo && !topic && !own) return say('Type a topic or your own script first.');
   busy = true; $('generate').disabled = $('demo').disabled = true;
@@ -224,12 +228,20 @@ async function make(demo) {
     }
     if (own && topic && !demo && !board) script.title = topic; // shown as the heading
     let voice = null, storyCuts = null;
-    if (!demo && story) {
-      const groups = pairUp(script.scenes);
-      // the shopkeeper keeps the voice chosen in Settings; nobody else may share it
-      const shopVoice = cfg.voice || 'Charon';
-      const voiceOf = (id) => (id === 'dukandar' ? shopVoice : SPEAKERS[id].voice === shopVoice ? 'Charon' : SPEAKERS[id].voice);
-      const parts = await speakGroups(groups, voiceOf, cfg.key, audio, (n, of, waiting) => say(`2/3 Creating the Hindi voices ${n}/${of}…${waiting ? ' (waiting for the free limit)' : ''}`));
+    if (!demo && (sarvam || story)) {
+      // Sarvam speaks one line at a time, so every scene change is exact. Gemini takes two speakers per request.
+      const groups = sarvam ? script.scenes.map((s) => [s]) : pairUp(script.scenes);
+      let parts;
+      if (sarvam) {
+        const shopVoice = cfg.svoice || 'shubh';
+        const who = (s) => (story ? s.speaker : 'dukandar');
+        parts = await speakSarvam(script.scenes.map((s) => s.narration), script.scenes.map((s) => SARVAM_VOICES[who(s)] || shopVoice), cfg.skey, audio, (n, of) => say(`2/3 Sarvam से हिंदी आवाज़ बन रही है ${n}/${of}…`));
+      } else {
+        // the shopkeeper keeps the voice chosen in Settings; nobody else may share it
+        const shopVoice = cfg.voice || 'Charon';
+        const voiceOf = (id) => (id === 'dukandar' ? shopVoice : SPEAKERS[id].voice === shopVoice ? 'Charon' : SPEAKERS[id].voice);
+        parts = await speakGroups(groups, voiceOf, cfg.key, audio, (n, of, waiting) => say(`2/3 Creating the Hindi voices ${n}/${of}…${waiting ? ' (waiting for the free limit)' : ''}`));
+      }
       const rate = parts[0].sampleRate, gap = Math.round(rate * 0.25);
       voice = audio.createBuffer(1, parts.reduce((n, p) => n + p.length + gap, -gap), rate);
       const data = voice.getChannelData(0);

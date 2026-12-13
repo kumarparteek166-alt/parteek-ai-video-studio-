@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data: blob:; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.sarvam.ai; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data: blob:; script-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0f3d2a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -38,7 +38,7 @@ a{color:#ffd54a}
 <body>
 <main>
 <h1>PARTEEK AI VIDEO STUDIO</h1>
-<p class="sub">PARTEEK TRADING COMPANY · Hindi agriculture videos · वर्ज़न 18</p>
+<p class="sub">PARTEEK TRADING COMPANY · Hindi agriculture videos · वर्ज़न 19</p>
 
 <section>
   <label for="mode">वीडियो का तरीका</label>
@@ -94,7 +94,13 @@ a{color:#ffd54a}
     <summary>Settings</summary>
     <label for="key">Gemini API key (stays on this phone)</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false">
-    <label for="voice">Male voice</label>
+    <label for="tts">आवाज़ किससे बने</label>
+    <select id="tts"><option value="gemini">Gemini</option><option value="sarvam">Sarvam AI</option></select>
+    <label for="skey">Sarvam API key (सिर्फ़ Sarvam आवाज़ के लिए)</label>
+    <input id="skey" type="password" autocomplete="off" spellcheck="false">
+    <label for="svoice">Sarvam: लोहान जी / मुख्य आवाज़</label>
+    <select id="svoice"><option>shubh</option><option>kabir</option><option>anand</option><option>vijay</option></select>
+    <label for="voice">Gemini: लोहान जी / मुख्य आवाज़</label>
     <select id="voice"><option>Charon</option><option>Orus</option><option>Iapetus</option><option>Sadaltager</option></select>
     <label for="phone">Contact number shown at the end (optional)</label>
     <input id="phone" type="tel">
@@ -104,8 +110,9 @@ a{color:#ffd54a}
     <input id="logo" type="file" accept="image/*">
     <div class="row"><button id="nologo">लोगो हटाएँ</button></div>
     <p class="small" id="logostate"></p>
-    <div class="row"><button id="save">Save</button><button id="forget">Delete key</button></div>
+    <div class="row"><button id="save">Save</button><button id="forget">Delete keys</button></div>
     <p class="small">Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It is sent only to Google.</p>
+    <p class="small">Sarvam की key <a href="https://dashboard.sarvam.ai" target="_blank" rel="noopener">dashboard.sarvam.ai</a> से लें। वह सिर्फ़ Sarvam को भेजी जाती है। स्क्रिप्ट Gemini ही लिखता है; अपनी स्क्रिप्ट डालें तो Sarvam के साथ Gemini key की ज़रूरत नहीं।</p>
   </details>
 </section>
 </main>
