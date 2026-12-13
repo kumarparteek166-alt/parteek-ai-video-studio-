@@ -100,6 +100,7 @@ async function showLibrary() {
     const button = (label, fn) => row.append(Object.assign(document.createElement('button'), { textContent: label, onclick: fn }));
     const fixed = fixMp4(item.blob), codecs = await codecsOf(item.blob);
     if (codecs) title.textContent += ` (${codecs})`;
+    fixed.then((f) => { title.textContent += f.fixError ? ` ⚠ फ़ाइल सुधार नहीं हुआ: ${f.fixError}` : f.type.includes('mp4') ? ' ✓ शेयर के लिए तैयार' : ' ⚠ WEBM'; });
     button('Share', async () => {
       const file = new File([await fixed], name, { type: item.blob.type.split(';')[0] });
       if (!navigator.canShare?.({ files: [file] })) return say('Sharing is not supported here. Use Download.');

@@ -157,6 +157,7 @@ export async function fixMp4(blob) {
     return new Blob([ftyp, moov, mdatHead, ...order.map((c) => b.subarray(c.start, c.start + c.size))], { type: 'video/mp4' });
   } catch (e) {
     console.warn('Could not rewrite the MP4:', e);
+    blob.fixError = e.message || String(e); // shown in the library
     return blob;
   }
 }
