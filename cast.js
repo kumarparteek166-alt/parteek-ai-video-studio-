@@ -19,8 +19,16 @@ function curve(c, color, width, x1, y1, cx, cy, x2, y2) {
 const step = ([x, y], angle, length) => [x + Math.sin(angle) * length, y + Math.cos(angle) * length];
 
 const STYLE = {
-  ramu: { skin: '#f4ac6c', shade: '#dd9055', sleeve: '#fbfaf6', top: '#fbfaf6', vest: '#2f6b25', leg: '#f1ede2', shoe: '#8a4b22' },
-  dukandar: { skin: '#f8bd83', shade: '#e2a069', sleeve: '#9ec8f5', top: '#9ec8f5', vest: '#5a3a2c', leg: '#3d4450', shoe: '#1f1f1f' },
+  ramu: { skin: '#f4ac6c', shade: '#dd9055', sleeve: '#fbfaf6', top: '#fbfaf6', vest: '#2f6b25', leg: '#f1ede2', shoe: '#8a4b22',
+    turban: ['#2f8f27', '#37a22d', '#1d6318'], hair: '#1b1512', stripe: '#b9b52a', kurta: true },
+  kisan2: { skin: '#d9925c', shade: '#c07a46', sleeve: '#fff3d6', top: '#fff3d6', vest: '#6d4320', leg: '#e9e2d0', shoe: '#4e342e',
+    turban: ['#e65100', '#f57c00', '#a33900'], hair: '#b8b8b8', stripe: '#c62828', kurta: true },
+  kisan3: { skin: '#eaa46a', shade: '#d08a52', sleeve: '#cfe8b0', top: '#cfe8b0', vest: '#8e2430', leg: '#f1ede2', shoe: '#6d3b1a',
+    hair: '#1b1512', stripe: '#c62828', kurta: true },
+  dukandar: { skin: '#f8bd83', shade: '#e2a069', sleeve: '#9ec8f5', top: '#9ec8f5', vest: '#5a3a2c', leg: '#3d4450', shoe: '#1f1f1f',
+    hair: '#1b1512', glasses: true, badge: ['PARTEEK', 'TRADING', 'COMPANY'] },
+  expert: { skin: '#f3b57d', shade: '#dc9a62', sleeve: '#ffffff', top: '#ffffff', vest: '#14532d', leg: '#37415c', shoe: '#222222',
+    hair: '#241a14', clean: true, badge: ['कृषि', 'विशेषज्ञ'] },
 };
 
 function leg(c, s, hip, a, b) {
@@ -58,10 +66,10 @@ function face(c, who, s, o, t) {
   const lx = look * 16;
   // ears, head
   for (const d of [-1, 1]) { oval(c, d * 104, 2, 24, 34, s.skin, 6); oval(c, d * 106, 4, 10, 18, s.shade); }
-  if (who === 'ramu') oval(c, 0, -12, 112, 112, '#1b1512', 6);
+  if (s.turban) oval(c, 0, -12, 112, 112, s.hair, 6);
   shape(c, s.skin, () => { c.moveTo(-100, -40); c.bezierCurveTo(-108, 70, -60, 125, 0, 128); c.bezierCurveTo(60, 125, 108, 70, 100, -40); c.bezierCurveTo(70, -120, -70, -120, -100, -40); });
   // eyes and brows
-  const blink = (t + (who === 'ramu' ? 0 : 1.7)) % 3.6 < 0.14;
+  const blink = (t + (who === 'ramu' ? 0 : who.length * 0.7)) % 3.6 < 0.14;
   for (const d of [-1, 1]) {
     const x = d * 40 + lx;
     if (blink) curve(c, INK, 7, x - 22, 0, x, 12, x + 22, 0);
@@ -70,7 +78,7 @@ function face(c, who, s, o, t) {
       dot(c, x + look * 6, 0, 14, '#3a2012'); dot(c, x + look * 6 - 5, -6, 4.5, '#fff');
     }
     const inner = mood === 'worried' ? -18 : mood === 'think' && d > 0 ? -16 : 0;
-    curve(c, '#1b1512', 15, x - d * 26, -44 + inner, x, -60 + inner / 2, x + d * 28, -42 - (inner ? -8 : 0));
+    curve(c, s.hair, 15, x - d * 26, -44 + inner, x, -60 + inner / 2, x + d * 28, -42 - (inner ? -8 : 0));
   }
   curve(c, s.shade, 8, lx - 4, 4, lx + 26 * (look || 0.6), 42, lx - 6, 46);
   // mouth
@@ -81,18 +89,20 @@ function face(c, who, s, o, t) {
     if (open > 14) oval(c, mx, 68 + open * 0.68, 18, open * 0.14, '#d9574a');
   } else if (mood === 'worried') curve(c, '#5a1712', 8, mx - 30, 84, mx, 68, mx + 30, 84);
   else curve(c, '#5a1712', 8, mx - 32, 72, mx, 94, mx + 32, 72);
-  // moustache
-  shape(c, '#1b1512', () => {
+  if (!s.clean) shape(c, s.hair, () => { // moustache
     c.moveTo(mx, 48); c.bezierCurveTo(mx + 30, 36, mx + 55, 52, mx + 78, 40);
     c.bezierCurveTo(mx + 70, 70, mx + 30, 78, mx, 62); c.bezierCurveTo(mx - 30, 78, mx - 70, 70, mx - 78, 40);
     c.bezierCurveTo(mx - 55, 52, mx - 30, 36, mx, 48);
   }, 3);
-  if (who === 'ramu') { // green turban
-    shape(c, '#2f8f27', () => { c.moveTo(-118, -48); c.bezierCurveTo(-160, -150, -70, -218, 5, -208); c.bezierCurveTo(95, -218, 160, -140, 118, -48); c.bezierCurveTo(60, -100, -60, -100, -118, -48); });
-    oval(c, 40, -212, 52, 32, '#37a22d', 6, 0.3);
-    for (const [a, b, e, f, g, h] of [[-122, -80, -40, -170, 90, -188], [-108, -112, -30, -190, 50, -205], [-60, -92, 30, -130, 126, -92], [-112, -58, -20, -130, 60, -130]]) curve(c, '#1d6318', 7, a, b, e, f, g, h);
-  } else { // side-parted hair and glasses
-    shape(c, '#1b1512', () => { c.moveTo(-110, 0); c.bezierCurveTo(-140, -150, -20, -165, 40, -138); c.bezierCurveTo(130, -140, 130, -60, 108, 6); c.lineTo(88, -52); c.bezierCurveTo(40, -96, -10, -60, -86, -72); c.lineTo(-92, -10); });
+  if (s.turban) {
+    const [base, knot, fold] = s.turban;
+    shape(c, base, () => { c.moveTo(-118, -48); c.bezierCurveTo(-160, -150, -70, -218, 5, -208); c.bezierCurveTo(95, -218, 160, -140, 118, -48); c.bezierCurveTo(60, -100, -60, -100, -118, -48); });
+    oval(c, 40, -212, 52, 32, knot, 6, 0.3);
+    for (const [a, b, e, f, g, h] of [[-122, -80, -40, -170, 90, -188], [-108, -112, -30, -190, 50, -205], [-60, -92, 30, -130, 126, -92], [-112, -58, -20, -130, 60, -130]]) curve(c, fold, 7, a, b, e, f, g, h);
+  } else { // side-parted hair
+    shape(c, s.hair, () => { c.moveTo(-110, 0); c.bezierCurveTo(-140, -150, -20, -165, 40, -138); c.bezierCurveTo(130, -140, 130, -60, 108, 6); c.lineTo(88, -52); c.bezierCurveTo(40, -96, -10, -60, -86, -72); c.lineTo(-92, -10); });
+  }
+  if (s.glasses) {
     c.strokeStyle = '#111'; c.lineWidth = 9;
     for (const d of [-1, 1]) { c.beginPath(); c.roundRect(d * 40 + lx - 34, -30, 68, 54, 14); c.stroke(); }
     stroke(c, '#111', 8, [[lx - 8, -12], [lx + 8, -12]]);
@@ -119,18 +129,19 @@ export function person(c, who, o) {
     ? [-0.2 + Math.sin(phase) * 0.2, -0.1 + Math.sin(phase) * 0.3, 0.2 + Math.sin(phase) * 0.2, 0.1 + Math.sin(phase) * 0.3]
     : gesture(o.pose, t);
   // torso: kurta or shirt, then vest or jacket
-  const long = who === 'ramu' ? -235 : -335;
+  const long = s.kurta ? -235 : -335;
   shape(c, s.top, () => { c.moveTo(-70, -642); c.quadraticCurveTo(-128, -630, -122, -560); c.lineTo(-112, long); c.quadraticCurveTo(0, long + 22, 112, long); c.lineTo(122, -560); c.quadraticCurveTo(128, -630, 70, -642); });
   for (const d of [-1, 1]) shape(c, s.vest, () => { c.moveTo(d * 40, -646); c.quadraticCurveTo(d * 128, -632, d * 120, -555); c.lineTo(d * 112, -345); c.lineTo(d * 24, -338); c.lineTo(d * 22, -540); });
   for (let y = -555; y <= -380; y += 58) dot(c, -38, y, 8, '#1c1c1c');
   for (const d of [-1, 1]) shape(c, s.top, () => { c.moveTo(d * 6, -628); c.lineTo(d * 48, -656); c.lineTo(d * 44, -608); }, 5);
   for (const d of [-1, 1]) stroke(c, INK, 4, [[d * 90, -425], [d * 48, -425]]);
-  if (who === 'ramu') { // gamchha over the shoulder
+  if (s.stripe) { // gamchha over the shoulder
     shape(c, '#fffdf2', () => { c.moveTo(45, -648); c.lineTo(108, -628); c.lineTo(110, -425); c.lineTo(52, -418); });
-    stroke(c, '#b9b52a', 9, [[55, -460], [107, -466]]); stroke(c, '#b9b52a', 9, [[55, -440], [107, -446]]);
-  } else {
+    stroke(c, s.stripe, 9, [[55, -460], [107, -466]]); stroke(c, s.stripe, 9, [[55, -440], [107, -446]]);
+  }
+  if (s.badge) {
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    ['PARTEEK', 'TRADING', 'COMPANY'].forEach((w, i) => { c.font = `900 ${i ? 17 : 22}px system-ui`; c.fillText(w, 70, -550 + i * 22); });
+    s.badge.forEach((w, i) => { c.font = `900 ${s.badge.length === 2 ? 24 : i ? 17 : 22}px "Noto Sans Devanagari", system-ui`; c.fillText(w, 70, -550 + i * 28); });
   }
   // head and neck
   shape(c, s.shade, () => c.rect(-32, -690, 64, 62), 0);

@@ -1,5 +1,6 @@
-import { writeScript, writeStory, writeBoard, speak, speakDialog, cleanScript } from './gemini.js';
+import { writeScript, writeStory, writeBoard, speak, speakGroups, pairUp, cleanScript } from './gemini.js';
 import { parseScript, parseStory, parseBoard, parseAnnounce, productScene, toText } from './script.js';
+import { SPEAKERS } from './speakers.js';
 import { draw, timeScenes } from './engine.js';
 import { fixMp4, codecsOf } from './mp4fix.js';
 
@@ -69,6 +70,20 @@ $('logo').onchange = async () => {
 };
 $('nologo').onclick = () => { localStorage.removeItem('pvs-logo'); $('logo').value = ''; logoState(); };
 logoState();
+
+// ---- extra characters ----
+const EXTRAS = ['kisan2', 'kisan3', 'expert'];
+for (const id of EXTRAS) {
+  const box = $('use-' + id), name = $('name-' + id), fallback = SPEAKERS[id].name;
+  box.checked = localStorage.getItem('pvs-use-' + id) === '1';
+  name.value = localStorage.getItem('pvs-name-' + id) || fallback;
+  const save = () => {
+    SPEAKERS[id].name = name.value.trim() || fallback;
+    localStorage.setItem('pvs-use-' + id, box.checked ? '1' : ''); localStorage.setItem('pvs-name-' + id, SPEAKERS[id].name);
+  };
+  box.onchange = name.oninput = save; save();
+}
+const extras = () => EXTRAS.filter((id) => $('use-' + id).checked);
 
 // ---- library (IndexedDB) ----
 const db = new Promise((ok, no) => {
@@ -192,8 +207,8 @@ async function make(demo) {
     say('1/3 Writing the Hindi script…');
     const script = demo ? cleanScript(DEMO)
       : announce ? parseAnnounce(own)
-      : board ? (own ? parseBoard(own) : await writeBoard(topic, cfg.key))
-      : story ? (own ? parseStory(own) : await writeStory(topic, cfg.key, episode))
+      : board ? (own ? parseBoard(own) : await writeBoard(topic, cfg.key, extras()))
+      : story ? (own ? parseStory(own) : await writeStory(topic, cfg.key, episode, extras()))
       : own ? parseScript(own) : await writeScript(topic, cfg.key);
     if (!demo && products.length) {
       const items = [];
@@ -208,18 +223,32 @@ async function make(demo) {
       script.scenes.splice(at, 0, ...items);
     }
     if (own && topic && !demo && !board) script.title = topic; // shown as the heading
-    let voice = null;
-    if (!demo) {
+    let voice = null, storyCuts = null;
+    if (!demo && story) {
+      const groups = pairUp(script.scenes);
+      // the shopkeeper keeps the voice chosen in Settings; nobody else may share it
+      const shopVoice = cfg.voice || 'Charon';
+      const voiceOf = (id) => (id === 'dukandar' ? shopVoice : SPEAKERS[id].voice === shopVoice ? 'Charon' : SPEAKERS[id].voice);
+      const parts = await speakGroups(groups, voiceOf, cfg.key, audio, (n, of, waiting) => say(`2/3 Creating the Hindi voices ${n}/${of}…${waiting ? ' (waiting for the free limit)' : ''}`));
+      const rate = parts[0].sampleRate, gap = Math.round(rate * 0.25);
+      voice = audio.createBuffer(1, parts.reduce((n, p) => n + p.length + gap, -gap), rate);
+      const data = voice.getChannelData(0);
+      storyCuts = [];
+      let at = 0;
+      parts.forEach((part, i) => {
+        data.set(part.getChannelData(0), at);
+        storyCuts.push(...timeScenes(groups[i], part.duration, part.getChannelData(0), rate).map((t) => t + at / rate));
+        at += part.length + gap;
+      });
+    } else if (!demo) {
       say('2/3 Creating the Hindi voice… (can take a minute)');
-      voice = story
-        ? await speakDialog(script.scenes, { ramu: 'Puck', dukandar: cfg.voice || 'Charon' }, cfg.key, audio)
-        : await speak(script.scenes.map((s) => s.narration).join('\n\n'), cfg.voice || 'Charon', cfg.key, audio);
-      if (voice.duration > (own ? 180 : 110 + products.length * 10)) throw new Error(`The voice came out ${Math.round(voice.duration)} s, too long. ${own ? 'Shorten your script.' : 'Try again.'}`);
+      voice = await speak(script.scenes.map((s) => s.narration).join('\n\n'), cfg.voice || 'Charon', cfg.key, audio);
     }
+    if (voice && voice.duration > (own ? 180 : 130 + products.length * 10)) throw new Error(`The voice came out ${Math.round(voice.duration)} s, too long. ${own ? 'Shorten your script.' : 'Try again.'}`);
     const speech = voice ? voice.duration : 56;
     // Your own script keeps its natural length; topic videos are held to at least 60 s.
     const duration = own && !demo ? speech + 4 : Math.min(Math.max(speech + 4, 61), Math.max(90, speech + 1));
-    const cuts = timeScenes(script.scenes, speech, voice?.getChannelData(0), voice?.sampleRate);
+    const cuts = storyCuts || timeScenes(script.scenes, speech, voice?.getChannelData(0), voice?.sampleRate);
     const film = { script, cuts, speech, duration, phone: cfg.phone || '', scale: Number(cfg.res) || 1, story, episode: story ? episode : 0 };
     const logo = localStorage.getItem('pvs-logo');
     if (logo) { film.logo = new Image(); film.logo.src = logo; await film.logo.decode(); }
@@ -266,7 +295,7 @@ async function preview() {
   try {
     say('स्क्रिप्ट लिखी जा रही है…');
     const mode = $('mode').value, story = mode === 'story' || mode === 'board';
-    const script = mode === 'board' ? await writeBoard(topic, cfg.key) : story ? await writeStory(topic, cfg.key, Math.max(1, Number($('episode').value) || 1)) : await writeScript(topic, cfg.key);
+    const script = mode === 'board' ? await writeBoard(topic, cfg.key, extras()) : story ? await writeStory(topic, cfg.key, Math.max(1, Number($('episode').value) || 1), extras()) : await writeScript(topic, cfg.key);
     $('own').value = toText(script, story);
     $('own').oninput();
     $('own').rows = 16;

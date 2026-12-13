@@ -1,3 +1,4 @@
+import { SPEAKERS, speakerLine } from './speakers.js';
 // The user's own script and product. Their words are used as written.
 const WORDS = [['water', /पानी|सिंचाई/], ['pest', /कीट|रोग|इल्ली|कीड़/], ['fertilizer', /खाद|उर्वरक|यूरिया|डीएपी/], ['seed', /बीज|बुवाई|बुआई/],
   ['soil', /मिट्टी/], ['weather', /मौसम|बारिश/], ['money', /भाव|कीमत|रुपय|मुनाफ|₹/], ['tractor', /ट्रैक्टर|जुताई/], ['sun', /धूप|गर्मी/]];
@@ -23,9 +24,9 @@ export function productScene(name, info, photo) {
 export function parseStory(text) {
   const scenes = [];
   for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
-    const m = /^(रामपाल|रामू|किसान|rampal|दुकानदार|लोहान(?:\s*जी)?|lohan(?:\s*ji)?)\s*[:：-]\s*(.+)$/i.exec(line);
+    const m = speakerLine(line);
     const last = scenes[scenes.length - 1];
-    if (m) scenes.push({ speaker: /दुकान|लोहान|lohan/i.test(m[1]) ? 'dukandar' : 'ramu', narration: m[2], points: [], heading: '' });
+    if (m) scenes.push({ speaker: m.id, narration: m.text, points: [], heading: '' });
     else if (!last) throw new Error('कहानी की पहली लाइन "रामपाल:" या "लोहान जी:" से शुरू करें।');
     else if (isPoint(line)) { if (last.points.length < 2) last.points.push(line.slice(1).trim()); }
     else last.narration += ' ' + line;
@@ -41,7 +42,7 @@ export function toText(script, story) {
   const first = script.board ? `शीर्षक: ${flat(script.title)}\n\n` : '';
   const kind = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [v, k]));
   return first + script.scenes.map((s) => {
-    const head = story ? [`${s.speaker === 'dukandar' ? 'लोहान जी' : 'रामपाल'}: ${flat(s.narration)}`] : [flat(s.heading) || 'सीन', flat(s.narration)];
+    const head = story ? [`${(SPEAKERS[s.speaker] || SPEAKERS.ramu).name}: ${flat(s.narration)}`] : [flat(s.heading) || 'सीन', flat(s.narration)];
     const board = s.board && kind[s.board.type] ? [`* ${kind[s.board.type]} ${s.board.items.map(flat).join(' | ')}`] : [];
     return [...head, ...board, ...(script.board ? [] : s.points.map((p) => '- ' + flat(p)))].join('\n');
   }).join('\n\n');
@@ -74,7 +75,7 @@ export function parseBoard(text) {
       boards[Math.max(0, turn)] = { type: KINDS[kind], items: words.join(' ').split('|').map((s) => s.trim()) };
       continue;
     }
-    if (/^(रामपाल|रामू|किसान|rampal|दुकानदार|लोहान(?:\s*जी)?|lohan(?:\s*ji)?)\s*[:：-]/i.test(line)) turn++;
+    if (speakerLine(line)) turn++;
     rest.push(line);
   }
   const script = parseStory(rest.join('\n'));

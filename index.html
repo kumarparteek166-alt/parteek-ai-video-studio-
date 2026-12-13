@@ -24,6 +24,8 @@ button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 14p
 button:disabled{opacity:.5}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .row button{flex:1}
+.pick{display:flex;gap:10px;align-items:center;margin-top:6px}
+.pick input[type=checkbox]{width:26px;height:26px;flex:none}
 #status{white-space:pre-wrap;margin-top:10px;font-size:14px}
 progress{width:100%;height:10px;margin-top:8px}
 canvas,video{width:100%;max-width:300px;display:block;margin:10px auto 0;border-radius:12px;background:#000}
@@ -36,12 +38,17 @@ a{color:#ffd54a}
 <body>
 <main>
 <h1>PARTEEK AI VIDEO STUDIO</h1>
-<p class="sub">PARTEEK TRADING COMPANY · Hindi agriculture videos · वर्ज़न 17</p>
+<p class="sub">PARTEEK TRADING COMPANY · Hindi agriculture videos · वर्ज़न 18</p>
 
 <section>
   <label for="mode">वीडियो का तरीका</label>
   <select id="mode"><option value="info">इन्फोग्राफिक (एक आवाज़)</option><option value="story">कहानी: रामपाल किसान और लोहान जी</option><option value="board">बोर्ड वाली कहानी (पत्ती, मौसम, 3 काम)</option><option value="announce">त्योहार शुभकामनाएँ / दुकान का ऑफ़र</option></select>
   <div id="storybox" hidden>
+    <label>और कौन-कौन होगा?</label>
+    <div class="pick"><input type="checkbox" id="use-kisan2"><input id="name-kisan2" value="सुरेश" aria-label="दूसरे किसान का नाम"></div>
+    <div class="pick"><input type="checkbox" id="use-kisan3"><input id="name-kisan3" value="महेश" aria-label="तीसरे किसान का नाम"></div>
+    <div class="pick"><input type="checkbox" id="use-expert"><input id="name-expert" value="कृषि विशेषज्ञ" aria-label="विशेषज्ञ का नाम"></div>
+    <p class="small">टिक करने पर Gemini उन्हें कहानी में शामिल करेगा। अपनी स्क्रिप्ट में बस उनके नाम से लाइन लिखें, जैसे "सुरेश: ..." या "विशेषज्ञ: ..."। ज़्यादा लोग होने पर आवाज़ की सीमा (quota) जल्दी खत्म होती है।</p>
     <label for="episode">भाग नंबर (सीरीज़)</label>
     <input id="episode" type="number" min="1" value="1">
     <p class="small">अपनी कहानी लिखें तो हर लाइन ऐसे शुरू करें: "रामपाल: ..." या "लोहान जी: ..."। "-" वाली लाइन स्क्रीन पर पॉइंट बनेगी।</p>

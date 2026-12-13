@@ -38,6 +38,10 @@ The box keeps the script, so clear it before using a new topic with Generate vid
 ## Festival greetings and offers
 Choose "त्योहार शुभकामनाएँ / दुकान का ऑफ़र", type a heading and what Lohan ji should say. He walks out of the shop and says it.
 
+## More characters
+In the story and board modes you can add two more farmers and an agriculture expert. In your own script write their name before the line.
+Gemini makes two voices per request, so extra characters mean extra voice requests.
+
 ## Board story (explainer)
 A board above Rampal and Lohan ji shows leaves, weather and action steps. In your own script, a line starting with "*" changes the board:
 `* सवाल ...`, `* पत्ती सफ़ेद दाने | रोग का नाम`, `* तुलना नीचे ... | ऊपर ...`, `* मौसम 18–20°C | कोहरा | देर से बुवाई`,

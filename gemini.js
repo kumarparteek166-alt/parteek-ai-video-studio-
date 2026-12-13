@@ -1,3 +1,4 @@
+import { SPEAKERS, ORDER } from './speakers.js';
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const TEXT_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flash'];
 const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview'];
@@ -40,7 +41,7 @@ export function cleanScript(s, max = 9) {
   return {
     title: String(s.title || '').slice(0, 80),
     scenes: s.scenes.slice(0, max).map((c) => ({
-      speaker: c.speaker === 'dukandar' ? 'dukandar' : 'ramu',
+      speaker: ORDER.includes(c.speaker) ? c.speaker : 'ramu',
       heading: String(c.heading || '').slice(0, 60),
       narration: String(c.narration || '').trim(),
       icon: ICONS.includes(c.icon) ? c.icon : 'crop',
@@ -92,7 +93,7 @@ export async function decodeAudio({ data, mimeType = '' }, ctx) {
   return buf;
 }
 
-export async function writeStory(topic, key, episode) {
+export async function writeStory(topic, key, episode, extras = []) {
   const prompt = `Write episode ${episode} of a Hindi series by PARTEEK TRADING COMPANY. Two recurring characters talk:
 speaker "ramu" is Rampal (रामपाल), a curious farmer aged 30-40 who asks about his problems;
 speaker "dukandar" is Lohan ji (लोहान जी), the friendly, honest agriculture shopkeeper who explains medicines, fertiliser, pests and farming methods.
@@ -106,10 +107,10 @@ Rules:
 - The last turn is by dukandar and advises consulting a local agriculture expert.
 - Each turn: narration is exactly what that character says (no name prefix), heading is the topic of the moment in at most 4 words,
   points has 0 to 2 key takeaways of at most 6 words.
-- Do not invent statistics, prices or schemes. Do not give pesticide or chemical doses; say to follow the product label and an expert.`;
+- Do not invent statistics, prices or schemes. Do not give pesticide or chemical doses; say to follow the product label and an expert.${others(extras)}`;
   const item = SCHEMA.properties.scenes.items;
   const schema = { ...SCHEMA, properties: { title: str, scenes: { type: 'ARRAY', items: {
-    ...item, required: [...item.required, 'speaker'], properties: { ...item.properties, speaker: { type: 'STRING', enum: ['ramu', 'dukandar'] } } } } } };
+    ...item, required: [...item.required, 'speaker'], properties: { ...item.properties, speaker: { type: 'STRING', enum: ['ramu', 'dukandar', ...extras] } } } } } };
   const data = await call(TEXT_MODELS, key, () => ({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
@@ -119,13 +120,26 @@ Rules:
   return cleanScript(JSON.parse(text), 14);
 }
 
-export async function speakDialog(turns, voices, key, ctx) {
-  const name = { ramu: 'Ramu', dukandar: 'Dukandar' };
-  const speakerVoiceConfigs = Object.keys(name).map((k) => ({ speaker: name[k], voiceConfig: { prebuiltVoiceConfig: { voiceName: voices[k] } } }));
+// Gemini speaks at most two voices per request, so split the talk where a third voice joins.
+export function pairUp(turns) {
+  const groups = [];
+  for (const turn of turns) {
+    const last = groups[groups.length - 1];
+    const who = last && new Set([...last.map((t) => t.speaker), turn.speaker]);
+    if (last && who.size <= 2) last.push(turn); else groups.push([turn]);
+  }
+  return groups;
+}
+
+async function speakPair(turns, voiceOf, key, ctx) {
+  const who = [...new Set(turns.map((t) => t.speaker))];
+  if (who.length === 1) return speak(turns.map((t) => t.narration).join('\n\n'), voiceOf(who[0]), key, ctx);
+  const name = (id) => SPEAKERS[id].tts;
+  const speakerVoiceConfigs = who.map((id) => ({ speaker: name(id), voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceOf(id) } } }));
   const data = await call(TTS_MODELS, key, (model) => ({
     contents: [{ role: 'user', parts: model.startsWith('gemini-3.8')
-      ? turns.map((t) => ({ text: t.narration, speech_metadata: { speaker: name[t.speaker], style: t.speaker === 'ramu' ? 'simple, rural, friendly Hindi farmer' : 'clear, knowledgeable, confident Hindi advisor' } }))
-      : [{ text: turns.map((t) => `${name[t.speaker]}: ${t.narration}`).join('\n') }] }],
+      ? turns.map((t) => ({ text: t.narration, speech_metadata: { speaker: name(t.speaker), style: SPEAKERS[t.speaker].farmer ? 'simple, rural, friendly Hindi farmer' : 'clear, knowledgeable, confident Hindi advisor' } }))
+      : [{ text: turns.map((t) => `${name(t.speaker)}: ${t.narration}`).join('\n') }] }],
     generationConfig: { responseModalities: ['AUDIO'], speechConfig: { multiSpeakerVoiceConfig: { speakerVoiceConfigs } } },
   }));
   const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
@@ -133,7 +147,23 @@ export async function speakDialog(turns, voices, key, ctx) {
   return decodeAudio(part.inlineData, ctx);
 }
 
-export async function writeBoard(topic, key) {
+// Returns one AudioBuffer per group, in order. Waits and retries when the free quota says "too fast".
+export async function speakGroups(groups, voiceOf, key, ctx, progress) {
+  const out = [];
+  for (const [n, turns] of groups.entries()) {
+    for (let attempt = 0; ; attempt++) {
+      progress(n + 1, groups.length, attempt > 0);
+      try { out.push(await speakPair(turns, voiceOf, key, ctx)); break; }
+      catch (e) {
+        if (attempt >= 2 || !/error 429/.test(e.message)) throw e;
+        await new Promise((ok) => setTimeout(ok, 30000));
+      }
+    }
+  }
+  return out;
+}
+
+export async function writeBoard(topic, key, extras = []) {
   const kinds = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges'];
   const prompt = `Write a Hindi explainer dialogue for a vertical farming video by PARTEEK TRADING COMPANY.
 ramu is Rampal (रामपाल), a worried farmer. dukandar is Lohan ji (लोहान जी), an honest agriculture shopkeeper.
@@ -146,10 +176,10 @@ Rules:
   compare [underside symptom, upper side symptom] | weather [temperature range, fog or humidity, sowing time] |
   plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts].
 - Use only symptoms you are sure belong to this topic. Do not invent figures. No chemical names or doses:
-  say to use the product recommended by an expert, following its label.`;
+  say to use the product recommended by an expert, following its label.${others(extras)}`;
   const schema = { type: 'OBJECT', required: ['title', 'scenes'], properties: { title: str, scenes: { type: 'ARRAY', items: {
     type: 'OBJECT', required: ['speaker', 'narration'], properties: {
-      speaker: { type: 'STRING', enum: ['ramu', 'dukandar'] }, narration: str,
+      speaker: { type: 'STRING', enum: ['ramu', 'dukandar', ...extras] }, narration: str,
       board: { type: 'OBJECT', required: ['type', 'items'], properties: { type: { type: 'STRING', enum: kinds }, items: { type: 'ARRAY', items: str } } } } } } } };
   const data = await call(TEXT_MODELS, key, () => ({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -163,4 +193,11 @@ Rules:
     if (b && kinds.includes(b.type) && Array.isArray(b.items)) s.board = { type: b.type, items: b.items.slice(0, 3).map(String) };
   });
   return { ...script, board: true };
+}
+
+// Tells Gemini who else is in the episode.
+function others(extras) {
+  if (!extras.length) return '';
+  return `\nAlso in this episode, each speaking at least twice:\n` + extras.map((id) => `- speaker "${id}" is ${SPEAKERS[id].name}, ${SPEAKERS[id].role}.`).join('\n') +
+    `\nUse 2 to 4 more turns for them, at most 220 words in total. Keep one speaker pair talking for several turns before changing.`;
 }

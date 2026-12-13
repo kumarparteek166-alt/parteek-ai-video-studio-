@@ -1,4 +1,5 @@
 import { person } from './cast.js';
+import { SPEAKERS, castOf } from './speakers.js';
 import { drawBoard } from './board.js';
 // Deterministic 2D animation: draw(ctx, film, t) paints the frame at time t.
 const W = 1080, H = 1920;
@@ -150,9 +151,24 @@ function icon(c, name, x, y, s, t) {
 
 // ---- story series: field, road, shop ----
 const SIZE = 0.8, GROUND = 1610;
-function nameTag(c, name, x, talking) {
-  round(c, x - 140, 1622, 280, 56, 28, talking ? '#ffb300' : '#0b2118ee');
-  textBlock(c, name, x, 1651, 250, 34, talking ? '#1c1400' : '#fff', 1);
+function nameTag(c, name, x, talking, w = 280) {
+  round(c, x - w / 2, 1622, w, 56, 28, talking ? '#ffb300' : '#0b2118ee');
+  textBlock(c, name, x, 1651, w - 26, 34, talking ? '#1c1400' : '#fff', 1);
+}
+// Where everyone stands in the shop: farmers on the left, shopkeeper and expert behind the counter.
+function places(film) {
+  const cast = castOf(film.script), farmers = cast.filter((id) => SPEAKERS[id].farmer);
+  const [xs, size] = [[[290], SIZE], [[165, 405], 0.66], [[105, 290, 475], 0.55]][farmers.length - 1];
+  const at = Object.fromEntries(farmers.map((id, i) => [id, { x: xs[i], scale: size }]));
+  const two = cast.includes('expert');
+  at.dukandar = { x: two ? 665 : 785, scale: two ? 0.66 : SIZE };
+  if (two) at.expert = { x: 915, scale: 0.66 };
+  return { at, farmers };
+}
+// The farmers walking or standing together, led by whoever is first in the list.
+function farmersTogether(c, film, o) {
+  const talker = o.talker;
+  o.ids.forEach((id, i) => person(c, id, { ...o.base, x: o.base.x - i * 200, scale: o.base.scale * (o.ids.length > 1 ? 0.88 : 1), t: o.base.t + i * 0.37, mouth: talker === id ? o.mouth : 0 }));
 }
 
 // Rampal in his own field. p runs 0..1; he walks in, stops and then thinks or smiles.
@@ -164,9 +180,10 @@ function fieldStage(c, p, now, o) {
     c.save(); c.filter = 'sepia(1) saturate(2.6)'; plant(c, 660 + i * 85, 1640, 1.35, 0.2 + Math.sin(now + i) * 0.05); c.restore();
   }
   const walk = clamp(p / 0.45), walking = walk < 1;
-  person(c, 'ramu', { x: -200 + 620 * walk, y: GROUND, scale: SIZE, t: now, walking, dir: 1, look: 0.7,
-    pose: o.pose, mood: o.mood, mouth: o.mouth });
-  if (!walking && o.pose === 'think') { // thought bubble
+  const ids = o.ids || ['ramu'];
+  farmersTogether(c, null, { ids, talker: o.talker || 'ramu', mouth: o.mouth,
+    base: { x: -200 + (620 + (ids.length - 1) * 110) * walk, y: GROUND, scale: SIZE, t: now, walking, dir: 1, look: 0.7, pose: o.pose, mood: o.mood } });
+  if (!walking && o.pose === 'think' && ids.length === 1) { // thought bubble
     circle(c, 590, 930, 16, '#fff'); circle(c, 640, 880, 28, '#fff'); circle(c, 760, 760, 115, '#fff');
     textBlock(c, '?', 760, 765, 150, 150, '#e65100', 1, 900);
   }
@@ -224,27 +241,31 @@ function shopFront(c, logo) {
   sprayer(c, 80, 1610); sprayer(c, 985, 1610);
 }
 
-function roadStage(c, p, now, mouth, logo) {
+function roadStage(c, p, now, mouth, logo, ids = ['ramu'], talker = 'ramu') {
   background(c, now);
   c.fillStyle = '#b98b57'; c.fillRect(0, 1580, W, H - 1580);
   c.save(); c.translate(520 * (1 - ease(p)), 0); shopFront(c, logo); c.restore(); // the shop comes closer
-  person(c, 'ramu', { x: 100 + 380 * ease(p), y: 1665, scale: 0.63, t: now, walking: true, dir: 1, look: 1, mouth });
+  farmersTogether(c, null, { ids, talker, mouth, base: { x: 100 + (380 + (ids.length - 1) * 120) * ease(p), y: 1665, scale: 0.63, t: now, walking: true, dir: 1, look: 1 } });
 }
 
 function shopStage(c, film, o) {
   const { now, talker, mouth, enter, turn } = o;
+  const { at, farmers } = places(film);
   shop(c);
-  const walk = clamp(enter), r = talker === 'ramu', d = talker === 'dukandar';
-  const first = o.asking;
-  person(c, 'ramu', { x: -180 + 470 * walk, y: GROUND, scale: SIZE, t: now, walking: walk < 1, dir: 1, look: 0.7,
-    pose: r ? (first ? 'ask' : o.last ? 'happy' : 'explain') : 'idle', mouth: r ? mouth : 0, mood: r && first ? 'worried' : 'happy' });
-  person(c, 'dukandar', { x: 785, y: 1605, scale: SIZE, t: now, look: -0.7,
-    pose: d ? (turn % 4 < 2 ? 'explain' : 'point') : 'idle', mouth: d ? mouth : 0 });
+  const walk = clamp(enter);
+  farmers.forEach((id, i) => {
+    const speaking = talker === id, x = -180 - i * 120 + (at[id].x + 180 + i * 120) * walk;
+    person(c, id, { x, y: GROUND, scale: at[id].scale, t: now + i * 0.37, walking: walk < 1, dir: 1, look: 0.7,
+      pose: speaking ? (o.asking ? 'ask' : o.last ? 'happy' : 'explain') : 'idle', mouth: speaking ? mouth : 0, mood: speaking && o.asking ? 'worried' : 'happy' });
+  });
+  for (const id of ['dukandar', 'expert']) if (at[id]) person(c, id, { x: at[id].x, y: 1605, scale: at[id].scale, t: now, look: -0.7,
+    pose: talker === id ? (turn % 4 < 2 ? 'explain' : 'point') : 'idle', mouth: talker === id ? mouth : 0 });
   round(c, 520, 1320, 530, 320, 14, '#c98d45'); round(c, 505, 1300, 552, 40, 10, '#f2bd70');
   textBlock(c, 'PARTEEK TRADING COMPANY', 785, 1430, 490, 32, '#fff', 1, 900);
   textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', 785, 1485, 490, 30, '#fff', 1);
-  if (walk >= 1) nameTag(c, 'रामपाल', 290, r);
-  nameTag(c, 'लोहान जी', 810, d);
+  const width = farmers.length > 2 ? 176 : farmers.length > 1 ? 226 : 280;
+  if (walk >= 1) farmers.forEach((id) => nameTag(c, SPEAKERS[id].name, at[id].x, talker === id, width));
+  for (const id of ['dukandar', 'expert']) if (at[id]) nameTag(c, SPEAKERS[id].name, at[id].x, talker === id, at.expert ? 236 : 280);
 }
 
 function points(c, list, local, y0) {
@@ -268,11 +289,12 @@ function storyScene(c, film, i, local, length, t, now) {
   const scene = film.script.scenes[i];
   const talking = t >= 0 && t < film.speech;
   const mouth = talking && film.level ? film.level(t) : 0;
+  const ids = places(film).farmers;
   const hasField = film.script.scenes[0].speaker === 'ramu' && film.script.scenes.length > 2;
   const p = clamp(local / length);
   let inShop = false;
-  if (hasField && i === 0 && p < 0.55) fieldStage(c, p / 0.55, now, { sick: true, pose: 'think', mood: 'worried', mouth });
-  else if (hasField && i === 0 && p < 0.82) roadStage(c, (p - 0.55) / 0.27, now, mouth, film.logo);
+  if (hasField && i === 0 && p < 0.55) fieldStage(c, p / 0.55, now, { sick: true, pose: 'think', mood: 'worried', mouth, ids });
+  else if (hasField && i === 0 && p < 0.82) roadStage(c, (p - 0.55) / 0.27, now, mouth, film.logo, ids);
   else {
     inShop = true;
     const enter = !hasField ? (local + (i ? 9 : 0)) / 1.6 : i === 0 ? (p - 0.82) / 0.16 : 1;
@@ -365,10 +387,12 @@ function camera(c, film, t) {
   const { cuts, script } = film;
   let i = cuts.length - 1;
   while (i > 0 && t < cuts[i]) i--;
-  const focus = (n) => (script.scenes[n].speaker === 'ramu' ? 330 : 750);
+  const { at } = places(film);
+  const focus = (n) => Math.max(330, Math.min(750, at[script.scenes[n].speaker]?.x ?? 540));
   const from = i ? focus(i - 1) : 540;
   const x = from + (focus(i) - from) * ease((t - cuts[i]) / 0.9);
-  c.translate(x, 1300); c.scale(1.07, 1.07); c.translate(-x, -1300);
+  const zoom = Object.keys(at).length > 3 ? 1.02 : 1.07;
+  c.translate(x, 1300); c.scale(zoom, zoom); c.translate(-x, -1300);
 }
 
 export function draw(c, film, now) {
@@ -379,7 +403,7 @@ export function draw(c, film, now) {
   const endAt = speech + (film.story ? 3 : 0.4);
   if (!film.story) background(c, now); // the announcement draws its own scene below
   if (film.story && t >= speech + 0.2 && t < endAt) { // back to the field, happy
-    fieldStage(c, (t - speech - 0.2) / 2.2, now, { pose: 'happy', mouth: 0 });
+    fieldStage(c, (t - speech - 0.2) / 2.2, now, { pose: 'happy', mouth: 0, ids: places(film).farmers });
   } else if (t >= endAt) { // end card
     if (film.story) shop(c);
     const a = ease((t - endAt) / 0.8);

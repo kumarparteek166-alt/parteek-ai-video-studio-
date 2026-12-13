@@ -1,5 +1,6 @@
 // "Board" story: an explainer board above Rampal and Lohan ji, captions and a title strip below.
 import { person } from './cast.js';
+import { SPEAKERS, castOf } from './speakers.js';
 import { round, circle, textBlock, logoBadge, photoCard } from './engine.js';
 
 const GREEN = '#14532d', GOLD = '#d98e04', CREAM = '#fffbef';
@@ -133,13 +134,13 @@ function field(c, now) {
 }
 
 function captions(c, scene, local, length) {
-  const farmer = scene.speaker === 'ramu', size = 6;
+  const who = SPEAKERS[scene.speaker] || SPEAKERS.ramu, farmer = !!who.farmer, size = 6;
   const words = scene.narration.split(/\s+/);
   const at = Math.max(0, Math.min(words.length - 1, Math.floor((local / length) * words.length)));
   const chunk = words.slice(at - (at % size), at - (at % size) + size);
   round(c, 40, 1325, 1000, 210, 28, farmer ? '#ffffff' : '#173d24');
   c.textAlign = 'left'; c.textBaseline = 'middle';
-  c.fillStyle = farmer ? GOLD : '#ffca45'; c.font = '800 32px system-ui'; c.fillText(farmer ? 'रामपाल' : 'लोहान जी', 80, 1368);
+  c.fillStyle = farmer ? GOLD : '#ffca45'; c.font = '800 32px system-ui'; c.fillText(who.name, 80, 1368);
   // lay the words out in up to two lines, the spoken one highlighted
   let px = 60, lines;
   do {
@@ -184,11 +185,15 @@ export function drawBoard(c, film, now) {
   c.save(); c.beginPath(); c.roundRect(40, 260, 1000, 1040, 40); c.clip();
   field(c, now);
   const talking = !done ? scene.speaker : '', mouth = !done && film.level ? film.level(now) : 0;
-  const lohan = talking === 'dukandar', rampal = talking === 'ramu';
-  person(c, 'dukandar', { x: 270, y: 1265, scale: 0.55, t: now, look: 0.7, mouth: lohan ? mouth : 0,
-    pose: lohan ? ['explain', 'point'][i % 2] : done ? 'namaste' : 'idle' });
-  person(c, 'ramu', { x: 810, y: 1265, scale: 0.55, t: now, look: -0.7, mouth: rampal ? mouth : 0,
-    pose: rampal ? (i < 2 ? 'ask' : 'explain') : done ? 'happy' : 'think', mood: i < 3 && !done ? 'worried' : 'happy' });
+  const all = castOf(script), farmers = all.filter((id) => SPEAKERS[id].farmer), others = all.filter((id) => !SPEAKERS[id].farmer);
+  const lineUp = [...others, ...farmers], crowd = lineUp.length;
+  lineUp.forEach((id, n) => {
+    const speaking = talking === id, farmer = !!SPEAKERS[id].farmer;
+    const x = crowd === 2 ? [270, 810][n] : 40 + (1000 * (n + 0.5)) / crowd;
+    person(c, id, { x, y: 1265, scale: [0.55, 0.55, 0.52, 0.48, 0.42][crowd - 1], t: now + n * 0.31, look: farmer ? -0.7 : 0.7, mouth: speaking ? mouth : 0,
+      pose: speaking ? (farmer ? (i < 2 ? 'ask' : 'explain') : ['explain', 'point'][i % 2]) : done ? (farmer ? 'happy' : 'namaste') : farmer ? 'think' : 'idle',
+      mood: farmer && i < 3 && !done ? 'worried' : 'happy' });
+  });
   c.restore();
   c.strokeStyle = GOLD; c.lineWidth = 8; c.beginPath(); c.roundRect(40, 260, 1000, 1040, 40); c.stroke();
   round(c, 70, 285, 940, 420, 30, CREAM);
