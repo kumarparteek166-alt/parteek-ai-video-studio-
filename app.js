@@ -4,6 +4,7 @@ import { SPEAKERS } from './speakers.js';
 import { speakSarvam, SARVAM_VOICES } from './sarvam.js';
 import { draw, timeScenes } from './engine.js';
 import { fixMp4, codecsOf } from './mp4fix.js';
+import { UREA_SAMPLE } from './sample.js';
 
 const $ = (id) => document.getElementById(id);
 const settings = () => JSON.parse(localStorage.getItem('pvs') || '{}');
@@ -320,6 +321,11 @@ async function preview() {
   }
 }
 $('preview').onclick = preview;
+$('sample').onclick = () => {
+  if ($('own').value.trim() && !confirm('बॉक्स में पहले से स्क्रिप्ट है। उसे हटाकर नमूना भरें?')) return;
+  $('own').value = UREA_SAMPLE; $('own').oninput(); $('own').rows = 16;
+  $('own').scrollIntoView({ behavior: 'smooth' });
+};
 $('generate').onclick = () => make(false);
 $('demo').onclick = () => make(true);
 showLibrary().catch((e) => say('Could not open the video library: ' + e.message));

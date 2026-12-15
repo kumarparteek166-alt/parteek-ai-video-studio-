@@ -164,17 +164,23 @@ export async function speakGroups(groups, voiceOf, key, ctx, progress) {
 }
 
 export async function writeBoard(topic, key, extras = []) {
-  const kinds = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges'];
+  const kinds = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap']; // no graph: its numbers must come from the user
   const prompt = `Write a Hindi explainer dialogue for a vertical farming video by PARTEEK TRADING COMPANY.
 ramu is Rampal (रामपाल), a worried farmer. dukandar is Lohan ji (लोहान जी), an honest agriculture shopkeeper.
 Topic: ${topic}
 Rules:
 - Spoken Hindi in Devanagari. Short lines, 12 to 16 turns, 150 to 200 words in total. Start with ramu describing what he sees.
 - title: the problem in at most 5 words.
-- board: what the screen shows from that line on. Use it on 6 to 9 lines, otherwise omit it. Its items:
+- board: what the screen shows from that line on. Use it on 7 to 10 lines, otherwise omit it. Its items:
   question [the question] | leaf [what is seen on the leaf, naming the spot colour; optional disease name] |
   compare [underside symptom, upper side symptom] | weather [temperature range, fog or humidity, sowing time] |
-  plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts].
+  plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts] |
+  versus ["name: first step > second step", "other name: first step > second step", "सही 1" or "सही 2"] (two people disagree; good opening) |
+  soil [one of दाना / गैस / पानी / रेतीली, heading, short note] (soil cut-away with roots: fertiliser on top, gas escaping, water carrying it down, sandy soil) |
+  balls [heading, a very short formula such as NH₃ or NH₄⁺, what it is called] |
+  days [heading, "stage=days", "stage=days", short note] (only widely accepted crop stages) |
+  recap [2 to 4 things to remember] (use near the end).
+  Prefer the picture types that fit the topic: versus, soil, balls, days, recap.
 - Use only symptoms you are sure belong to this topic. Do not invent figures. No chemical names or doses:
   say to use the product recommended by an expert, following its label.${others(extras)}`;
   const schema = { type: 'OBJECT', required: ['title', 'scenes'], properties: { title: str, scenes: { type: 'ARRAY', items: {
@@ -190,7 +196,7 @@ Rules:
   const raw = JSON.parse(text), script = cleanScript(raw, 18);
   script.scenes.forEach((s, i) => {
     const b = raw.scenes[i].board;
-    if (b && kinds.includes(b.type) && Array.isArray(b.items)) s.board = { type: b.type, items: b.items.slice(0, 3).map(String) };
+    if (b && kinds.includes(b.type) && Array.isArray(b.items)) s.board = { type: b.type, items: b.items.slice(0, 4).map(String) };
   });
   return { ...script, board: true };
 }

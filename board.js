@@ -1,5 +1,6 @@
 // "Board" story: an explainer board above Rampal and Lohan ji, captions and a title strip below.
 import { person } from './cast.js';
+import { PANELS, paintPanel } from './visuals.js';
 import { SPEAKERS, castOf } from './speakers.js';
 import { round, circle, textBlock, logoBadge, photoCard } from './engine.js';
 
@@ -182,12 +183,14 @@ export function drawBoard(c, film, now) {
   textBlock(c, 'किसान ज्ञान श्रृंखला • रामपाल × लोहान जी', 560, 165, 620, 32, GOLD, 1);
   round(c, 890, 140, 150, 54, 27, GREEN); textBlock(c, 'भाग ' + film.episode, 965, 169, 130, 30, '#fff', 1);
 
+  const panel = !done && PANELS.includes(board.type); // a full-size picture instead of the field and board card
   c.save(); c.beginPath(); c.roundRect(40, 260, 1000, 1040, 40); c.clip();
-  field(c, now);
+  if (panel) paintPanel(c, board, now - cuts[at], now);
+  else field(c, now);
   const talking = !done ? scene.speaker : '', mouth = !done && film.level ? film.level(now) : 0;
   const all = castOf(script), farmers = all.filter((id) => SPEAKERS[id].farmer), others = all.filter((id) => !SPEAKERS[id].farmer);
   const lineUp = [...others, ...farmers], crowd = lineUp.length;
-  lineUp.forEach((id, n) => {
+  if (!panel) lineUp.forEach((id, n) => {
     const speaking = talking === id, farmer = !!SPEAKERS[id].farmer;
     const x = crowd === 2 ? [270, 810][n] : 40 + (1000 * (n + 0.5)) / crowd;
     person(c, id, { x, y: 1265, scale: [0.55, 0.55, 0.52, 0.48, 0.42][crowd - 1], t: now + n * 0.31, look: farmer ? -0.7 : 0.7, mouth: speaking ? mouth : 0,
@@ -196,8 +199,10 @@ export function drawBoard(c, film, now) {
   });
   c.restore();
   c.strokeStyle = GOLD; c.lineWidth = 8; c.beginPath(); c.roundRect(40, 260, 1000, 1040, 40); c.stroke();
-  round(c, 70, 285, 940, 420, 30, CREAM);
-  paintBoard(c, board, done ? now - speech : now - cuts[at], steps, script.title, film.photos);
+  if (!panel) {
+    round(c, 70, 285, 940, 420, 30, CREAM);
+    paintBoard(c, board, done ? now - speech : now - cuts[at], steps, script.title, film.photos);
+  }
 
   if (!done) captions(c, scene, local, (i + 1 < cuts.length ? cuts[i + 1] : speech) - cuts[i]);
   round(c, 60, 1560, 960, 180, 44, GOLD); round(c, 68, 1568, 944, 164, 38, '#173d24');

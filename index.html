@@ -38,11 +38,11 @@ a{color:#ffd54a}
 <body>
 <main>
 <h1>PARTEEK AI VIDEO STUDIO</h1>
-<p class="sub">PARTEEK TRADING COMPANY · Hindi agriculture videos · वर्ज़न 19</p>
+<p class="sub">PARTEEK TRADING COMPANY · Hindi agriculture videos · वर्ज़न 20</p>
 
 <section>
   <label for="mode">वीडियो का तरीका</label>
-  <select id="mode"><option value="info">इन्फोग्राफिक (एक आवाज़)</option><option value="story">कहानी: रामपाल किसान और लोहान जी</option><option value="board">बोर्ड वाली कहानी (पत्ती, मौसम, 3 काम)</option><option value="announce">त्योहार शुभकामनाएँ / दुकान का ऑफ़र</option></select>
+  <select id="mode"><option value="info">इन्फोग्राफिक (एक आवाज़)</option><option value="story">कहानी: रामपाल किसान और लोहान जी</option><option value="board">चित्रों वाली कहानी (मिट्टी, ग्राफ़, सही कौन?)</option><option value="announce">त्योहार शुभकामनाएँ / दुकान का ऑफ़र</option></select>
   <div id="storybox" hidden>
     <label>और कौन-कौन होगा?</label>
     <div class="pick"><input type="checkbox" id="use-kisan2"><input id="name-kisan2" value="सुरेश" aria-label="दूसरे किसान का नाम"></div>
@@ -52,7 +52,8 @@ a{color:#ffd54a}
     <label for="episode">भाग नंबर (सीरीज़)</label>
     <input id="episode" type="number" min="1" value="1">
     <p class="small">अपनी कहानी लिखें तो हर लाइन ऐसे शुरू करें: "रामपाल: ..." या "लोहान जी: ..."। "-" वाली लाइन स्क्रीन पर पॉइंट बनेगी।</p>
-    <p class="small">बोर्ड वाली कहानी में "*" वाली लाइन बोर्ड बदलती है: * सवाल, * पत्ती, * तुलना, * मौसम, * पौधा, * काम, * बैज। हिस्सों के बीच | लगाएँ।</p>
+    <p class="small">बोर्ड वाली कहानी में "*" वाली लाइन बोर्ड बदलती है: * सवाल, * पत्ती, * तुलना, * मौसम, * पौधा, * काम, * बैज, * मुकाबला, * मिट्टी, * गोले, * ग्राफ, * दिन, * याद। हिस्सों के बीच | लगाएँ।</p>
+    <div class="row"><button type="button" id="sample">🌾 नमूना स्क्रिप्ट भरें (यूरिया)</button></div>
   </div>
   <div id="realbox" hidden>
     <label for="real">रोग / कीट की असली फोटो (वैकल्पिक, 2 तक)</label>

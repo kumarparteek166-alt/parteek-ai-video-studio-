@@ -53,6 +53,11 @@ A board above Rampal and Lohan ji shows leaves, weather and action steps. In you
 `* सवाल ...`, `* पत्ती सफ़ेद दाने | रोग का नाम`, `* तुलना नीचे ... | ऊपर ...`, `* मौसम 18–20°C | कोहरा | देर से बुवाई`,
 `* पौधा स्वस्थ | रोगी`, `* काम क्या करें | छोटी जानकारी`, `* बैज बात 1 | बात 2`. Add `शीर्षक: नाम | उपशीर्षक` on top.
 If the title or line names wheat, paddy, sugarcane or maize, a long narrow leaf is drawn; stripes are used for rust.
+Full-size pictures:
+`* मुकाबला दुकानदार: पहले पानी > फिर यूरिया | पड़ोसी: पहले यूरिया > फिर पानी | सही 1`,
+`* मिट्टी दाना|गैस|पानी|रेतीली | ऊपर की पट्टी | नीचे की बात`, `* गोले शीर्षक | NH₃ | अमोनिया गैस`,
+`* ग्राफ शीर्षक | नाम=संख्या | नाम=संख्या` (only your own numbers), `* दिन शीर्षक | पहला पानी=20–25 दिन | नोट`, `* याद बात 1 | बात 2 | बात 3`.
+The "नमूना स्क्रिप्ट" button in the app fills in a ready example.
 You can pick up to two real photos; they replace the drawn leaves. Use your own photos or ones you have permission to use.
 
 ## Story series and logo

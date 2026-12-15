@@ -60,7 +60,7 @@ export function parseAnnounce(text) {
 }
 
 // Board story: speaker lines as in parseStory, plus "* kind item | item" lines that set the board.
-const KINDS = { सवाल: 'question', पत्ती: 'leaf', तुलना: 'compare', मौसम: 'weather', पौधा: 'plant', काम: 'steps', बैज: 'badges' };
+const KINDS = { सवाल: 'question', पत्ती: 'leaf', तुलना: 'compare', मौसम: 'weather', पौधा: 'plant', काम: 'steps', बैज: 'badges', मुकाबला: 'versus', मिट्टी: 'soil', गोले: 'balls', ग्राफ: 'graph', दिन: 'days', याद: 'recap' };
 export function parseBoard(text) {
   let title = '', subtitle = '';
   const boards = [], rest = [];
