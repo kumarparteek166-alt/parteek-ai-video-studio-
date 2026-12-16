@@ -3,7 +3,7 @@
 import { person } from './cast.js';
 import { round, circle, textBlock } from './engine.js';
 
-export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap'];
+export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol'];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const chip = (c, text, x, y, w, fill, color = '#fff', size = 36, h = 76) => {
@@ -145,5 +145,114 @@ function recap(c, items, local, t) {
   person(c, 'dukandar', { x: 770, y: 1280, scale: 0.41, t: t + 1, pose: 'namaste', mood: 'happy' });
 }
 
-const DRAW = { versus, soil, balls, graph, days, recap };
+
+// ---- depth scenes: perspective field, leaf-joint close-up, glossy molecules ----
+const shade = (c, x0, x1, stops) => { const g = c.createLinearGradient(x0, 0, x1, 0); stops.forEach(([p, col]) => g.addColorStop(p, col)); return g; };
+
+function blade3(c, x, y, len, bend, w, t, pale) {
+  const sway = Math.sin(t * 1.7 + x * 0.05) * len * 0.05, tx = x + bend + sway, ty = y - len;
+  const g = shade(c, x - w, x + w, pale ? [[0, '#b7d9c6'], [0.5, '#e8f6ee'], [1, '#9ec4b0']] : [[0, '#1f6b2a'], [0.5, '#5cb34a'], [1, '#2a7d32']]);
+  c.fillStyle = g; c.beginPath(); c.moveTo(x - w, y);
+  c.quadraticCurveTo(x - w * 0.6 + bend * 0.2, y - len * 0.55, tx, ty);
+  c.quadraticCurveTo(x + w * 0.6 + bend * 0.5, y - len * 0.5, x + w, y); c.closePath(); c.fill();
+  c.strokeStyle = pale ? '#ffffff90' : '#d4f5b655'; c.lineWidth = Math.max(1, w * 0.12);
+  c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + bend * 0.35, y - len * 0.55, tx, ty); c.stroke();
+}
+const tuft = (c, x, y, s, t, pale) => {
+  [[-0.5, 1, -0.55], [-0.15, 1.2, -0.2], [0.2, 1.15, 0.25], [0.55, 0.95, 0.6], [0, 1.3, 0.02]].forEach(([dx, h, b], i) =>
+    blade3(c, x + dx * 40 * s, y, 260 * h * s, b * 130 * s, 15 * s, t + i, pale));
+};
+
+// items: heading | label for the plant on the left | label for the plant on the right
+function field(c, items, local, t) {
+  const [head = '', left = '', right = ''] = items, horizon = 640, vx = 540;
+  const sky = c.createLinearGradient(0, 260, 0, horizon); sky.addColorStop(0, '#5aa9e6'); sky.addColorStop(1, '#dff1fb');
+  c.fillStyle = sky; c.fillRect(40, 260, 1000, horizon - 260);
+  for (const [x, y, r] of [[200, 400, 70], [320, 380, 95], [440, 410, 62], [780, 340, 80], [900, 370, 60]]) {
+    const drift = (x + t * 8) % 1100;
+    circle(c, 40 + drift % 1000, y, r, '#ffffffcc'); circle(c, 40 + (drift + r * 0.8) % 1000, y + 10, r * 0.8, '#ffffffcc');
+  }
+  c.fillStyle = '#9fb8a0'; c.fillRect(40, horizon - 36, 1000, 40); // far trees
+  for (let i = 0; i < 14; i++) circle(c, 70 + i * 74, horizon - 36, 26 + (i % 3) * 8, '#6f9a72');
+  const ground = c.createLinearGradient(0, horizon, 0, 1300); ground.addColorStop(0, '#9c7a52'); ground.addColorStop(1, '#4a2f18');
+  c.fillStyle = ground; c.fillRect(40, horizon, 1000, 1300 - horizon);
+  // furrows and plants shrink toward the vanishing point
+  for (let r = -6; r <= 6; r++) {
+    const spread = r * 230;
+    c.strokeStyle = '#2f1d0e55'; c.lineWidth = 3; c.beginPath(); c.moveTo(vx, horizon); c.lineTo(vx + spread * 4.6, 1300); c.stroke();
+    for (let k = 0; k < 9; k++) {
+      const d = Math.pow((k + 1) / 9, 1.9), y = horizon + d * 640, x = vx + spread * 4.6 * ((y - horizon) / 660);
+      if (x < 50 || x > 1030 || y > 1180) continue;
+      tuft(c, x, y, 0.08 + d * 0.5, t + r, false);
+    }
+  }
+  const lk = ease(local / 0.6);
+  c.save(); c.globalAlpha = lk;
+  tuft(c, 250, 1250, 1.0, t, false); tuft(c, 800, 1250, 1.0, t + 2, true);
+  const tag = (txt, x, y, fill) => { chip(c, txt, x, y, 400, fill, fill === '#ffca45' ? '#1c1400' : '#fff', 38, 80); };
+  c.strokeStyle = '#fff'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(250, 1000); c.lineTo(250, 870); c.moveTo(800, 1000); c.lineTo(800, 870); c.stroke();
+  if (left) tag(left, 250, 830, '#2e7d32'); if (right) tag(right, 800, 830, '#d32f2f');
+  c.restore();
+  const v = c.createRadialGradient(540, 780, 380, 540, 780, 760); v.addColorStop(0, '#0000'); v.addColorStop(1, '#00000055');
+  c.fillStyle = v; c.fillRect(40, 260, 1000, 1040);
+  if (head) chip(c, head, 540, 325, 880, '#14532dee', '#fff', 40);
+}
+
+// items: heading | label for wheat | label for the weed | note. Zoom into the leaf joint.
+function closeup(c, items, local, t) {
+  const [head = '', left = '', right = '', note = ''] = items;
+  const g = c.createRadialGradient(540, 760, 80, 540, 760, 760); g.addColorStop(0, '#d6e8a2'); g.addColorStop(1, '#4f7a2a');
+  c.fillStyle = g; c.fillRect(40, 260, 1000, 1040);
+  const zoom = 1 + 0.06 * Math.sin(t * 0.8);
+  [[300, false], [780, true]].forEach(([x, weed], n) => {
+    const k = ease((local - n * 0.5) / 0.7);
+    c.save(); c.translate(x, 1230); c.scale(zoom, zoom); c.globalAlpha = k;
+    // stem and sheath
+    c.fillStyle = shade(c, -95, 95, [[0, '#6f9d3e'], [0.35, '#d9ecb0'], [1, '#5d8a33']]);
+    round(c, -95, -560, 190, 560, 50, c.fillStyle);
+    c.fillStyle = '#ffffff30'; c.fillRect(-40, -540, 14, 520);
+    // blade leaving the collar
+    c.fillStyle = shade(c, 0, 330, [[0, '#4f9a3a'], [1, '#2a6e28']]);
+    c.beginPath(); c.moveTo(70, -575); c.quadraticCurveTo(250, -700, 360, -930); c.quadraticCurveTo(310, -690, 95, -520); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-70, -575); c.quadraticCurveTo(-250, -690, -330, -880); c.quadraticCurveTo(-300, -660, -95, -520); c.closePath(); c.fill();
+    if (weed) { // long white papery tongue, no claws
+      c.fillStyle = shade(c, -60, 60, [[0, '#e9e6d8'], [0.5, '#ffffff'], [1, '#e0ddcc']]);
+      c.beginPath(); c.moveTo(-70, -548); c.lineTo(-52, -690); c.quadraticCurveTo(0, -722, 52, -690); c.lineTo(70, -548); c.closePath(); c.fill();
+      c.strokeStyle = '#cfcab4'; c.lineWidth = 3; c.stroke();
+    } else { // small claws hugging the stem
+      c.fillStyle = '#3f8a35'; c.strokeStyle = '#2a6e28'; c.lineWidth = 4;
+      for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * 78, -548); c.quadraticCurveTo(d * 150, -575, d * 128, -640); c.quadraticCurveTo(d * 100, -600, d * 70, -590); c.closePath(); c.fill(); c.stroke(); }
+      c.fillStyle = '#e6ecc8'; round(c, -40, -572, 80, 22, 10, '#e6ecc8');
+    }
+    c.restore();
+    c.globalAlpha = k; chip(c, n ? right : left, x, 1255, 420, weed ? '#c62828' : '#2e7d32', '#fff', 38, 84); c.globalAlpha = 1;
+  });
+  if (head) chip(c, head, 540, 325, 880, '#14532dee', '#fff', 40);
+  if (note) { c.globalAlpha = ease((local - 1.2) / 0.5); chip(c, note, 540, 440, 860, '#ffca45', '#1c1400', 38, 84); c.globalAlpha = 1; }
+}
+
+function sphere(c, x, y, r, col) {
+  const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, col); g.addColorStop(1, '#00000088');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.fillStyle = '#ffffff66'; c.beginPath(); c.ellipse(x - r * 0.3, y - r * 0.45, r * 0.22, r * 0.12, -0.6, 0, 7); c.fill();
+}
+
+// items: heading | big ball label | small ball label | note. Small balls orbit the big one.
+function mol(c, items, local, t) {
+  const [head = '', big = '', small = '', note = ''] = items;
+  const g = c.createRadialGradient(540, 780, 60, 540, 780, 800); g.addColorStop(0, '#16345c'); g.addColorStop(1, '#050d1c');
+  c.fillStyle = g; c.fillRect(40, 260, 1000, 1040);
+  for (let i = 0; i < 60; i++) circle(c, 60 + (i * 211) % 960, 290 + (i * 137) % 1000, 1.5 + (i % 3), '#ffffff40');
+  const k = ease(local / 0.6), cx = 540, cy = 780, n = 4;
+  const orbit = [...Array(n)].map((_, i) => { const a = t * 0.9 + (i * Math.PI * 2) / n; return { a, x: cx + Math.cos(a) * 330, y: cy + Math.sin(a) * 120 - 40 * Math.sin(a * 2), z: Math.sin(a) }; }).sort((p, q) => p.z - q.z);
+  for (const o of orbit.filter((o) => o.z < 0)) { c.strokeStyle = '#9fd0ff88'; c.lineWidth = 10; c.beginPath(); c.moveTo(cx, cy); c.lineTo(o.x, o.y); c.stroke(); sphere(c, o.x, o.y, (74 + o.z * 14) * k, '#7cc4ff'); textBlock(c, small, o.x, o.y + 3, 110, 34 * k, '#06223f', 1, 900); }
+  sphere(c, cx, cy, 150 * k, '#d98e04'); textBlock(c, big, cx, cy + 4, 230, 62 * k, '#2a1700', 1, 900);
+  for (const o of orbit.filter((o) => o.z >= 0)) { c.strokeStyle = '#9fd0ff88'; c.lineWidth = 10; c.beginPath(); c.moveTo(cx, cy); c.lineTo(o.x, o.y); c.stroke(); sphere(c, o.x, o.y, (74 + o.z * 14) * k, '#7cc4ff'); textBlock(c, small, o.x, o.y + 3, 110, 34 * k, '#06223f', 1, 900); }
+  if (head) chip(c, head, 540, 360, 880, '#ffffff22', '#ffca45', 44, 96);
+  if (note) { c.globalAlpha = ease((local - 1.2) / 0.5); chip(c, note, 540, 1140, 840, '#eef7d0', '#14532d', 44, 100); c.globalAlpha = 1; }
+}
+
+const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol };
 export const paintPanel = (c, board, local, t) => DRAW[board.type](c, board.items, Math.max(0, local), t);

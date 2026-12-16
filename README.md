@@ -56,7 +56,8 @@ If the title or line names wheat, paddy, sugarcane or maize, a long narrow leaf 
 Full-size pictures:
 `* मुकाबला दुकानदार: पहले पानी > फिर यूरिया | पड़ोसी: पहले यूरिया > फिर पानी | सही 1`,
 `* मिट्टी दाना|गैस|पानी|रेतीली | ऊपर की पट्टी | नीचे की बात`, `* गोले शीर्षक | NH₃ | अमोनिया गैस`,
-`* ग्राफ शीर्षक | नाम=संख्या | नाम=संख्या` (only your own numbers), `* दिन शीर्षक | पहला पानी=20–25 दिन | नोट`, `* याद बात 1 | बात 2 | बात 3`.
+`* ग्राफ शीर्षक | नाम=संख्या | नाम=संख्या` (only your own numbers), `* दिन शीर्षक | पहला पानी=20–25 दिन | नोट`, `* याद बात 1 | बात 2 | बात 3`,
+`* खेत शीर्षक | बाएँ पौधे का नाम | दाएँ पौधे का नाम`, `* क्लोज़ शीर्षक | गेहूं का नाम | खरपतवार का नाम | नोट`, `* अणु शीर्षक | बड़ा गोला | छोटा गोला | नोट`.
 The "नमूना स्क्रिप्ट" button in the app fills in a ready example.
 You can pick up to two real photos; they replace the drawn leaves. Use your own photos or ones you have permission to use.
 
