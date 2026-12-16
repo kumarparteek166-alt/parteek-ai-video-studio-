@@ -1,5 +1,5 @@
 import { writeScript, writeStory, writeBoard, speak, speakGroups, pairUp, cleanScript } from './gemini.js';
-import { parseScript, parseStory, parseBoard, parseAnnounce, productScene, toText } from './script.js';
+import { parseScript, parseStory, parseBoard, parseAnnounce, productScene, toText, addClosing } from './script.js';
 import { SPEAKERS } from './speakers.js';
 import { speakSarvam, SARVAM_VOICES } from './sarvam.js';
 import { draw, timeScenes } from './engine.js';
@@ -228,6 +228,7 @@ async function make(demo) {
       script.scenes.splice(at, 0, ...items);
     }
     if (own && topic && !demo && !board) script.title = topic; // shown as the heading
+    if (!demo && !announce) addClosing(script, story, board);
     let voice = null, storyCuts = null;
     if (!demo && (sarvam || story)) {
       // Sarvam speaks one line at a time, so every scene change is exact. Gemini takes two speakers per request.
@@ -309,6 +310,7 @@ async function preview() {
     say('स्क्रिप्ट लिखी जा रही है…');
     const mode = $('mode').value, story = mode === 'story' || mode === 'board';
     const script = mode === 'board' ? await writeBoard(topic, cfg.key, extras()) : story ? await writeStory(topic, cfg.key, Math.max(1, Number($('episode').value) || 1), extras()) : await writeScript(topic, cfg.key);
+    addClosing(script, story, mode === 'board');
     $('own').value = toText(script, story);
     $('own').oninput();
     $('own').rows = 16;

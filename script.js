@@ -82,3 +82,15 @@ export function parseBoard(text) {
   script.scenes.forEach((s, i) => { s.board = boards[i]; });
   return { ...script, title: title || script.title, subtitle };
 }
+
+// Every video ends by asking for a comment and a follow. Skipped when the script already has it.
+export const CLOSING = ['आपके खेत में कौन सी समस्या है? हमें कमेंट में बताएं, हम अगली वीडियो उस पर बनाएंगे।', 'ज़्यादा जानकारी के लिए हमें लाइक, सब्सक्राइब और फॉलो कीजिए।'];
+export function addClosing(script, story, board) {
+  if (script.scenes.some((s) => /सब्सक्राइब/.test(s.narration))) return script;
+  CLOSING.forEach((narration, i) => {
+    const scene = story ? { speaker: 'dukandar', narration, points: [], heading: '', icon: 'crop' } : { heading: i ? 'लाइक • सब्सक्राइब • फॉलो' : 'कमेंट में बताएं', narration, points: [], icon: 'crop' };
+    if (board) scene.board = { type: 'badges', items: i ? ['ज़्यादा जानकारी के लिए', 'लाइक • सब्सक्राइब', 'फॉलो करें'] : ['आपके खेत में कौन-सी समस्या?', 'कमेंट में बताएं', 'अगली वीडियो आपकी समस्या पर'] };
+    script.scenes.push(scene);
+  });
+  return script;
+}
