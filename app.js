@@ -1,4 +1,4 @@
-import { writeScript, writeStory, writeBoard, speak, speakGroups, pairUp, cleanScript } from './gemini.js';
+import { writeScript, writeStory, writeBoard, speak, speakGroups, pairUp, cleanScript, autoVisuals } from './gemini.js';
 import { parseScript, parseStory, parseBoard, parseAnnounce, productScene, toText, addClosing } from './script.js';
 import { SPEAKERS } from './speakers.js';
 import { speakSarvam, SARVAM_VOICES } from './sarvam.js';
@@ -215,6 +215,8 @@ async function make(demo) {
       : board ? (own ? parseBoard(own) : await writeBoard(topic, cfg.key, extras()))
       : story ? (own ? parseStory(own) : await writeStory(topic, cfg.key, episode, extras()))
       : own ? parseScript(own) : await writeScript(topic, cfg.key);
+    // your own script with no pictures marked: the app chooses the best ones
+    if (board && own && script.scenes.filter((s) => s.board).length < script.scenes.length * 0.4) { say('1/3 आपकी स्क्रिप्ट के हिसाब से चित्र चुने जा रहे हैं…'); await autoVisuals(script, cfg.key); }
     if (!demo && products.length) {
       const items = [];
       for (const [n, p] of products.entries()) {
@@ -323,6 +325,19 @@ async function preview() {
   }
 }
 $('preview').onclick = preview;
+$('autopic').onclick = async () => {
+  if (busy) return;
+  if ($('mode').value !== 'board') return say('यह "चित्रों वाली कहानी" में काम करता है। ऊपर वही तरीका चुनें।');
+  if (!$('own').value.trim()) return say('पहले अपनी स्क्रिप्ट बॉक्स में लिखें।');
+  busy = true; $('autopic').disabled = true;
+  try {
+    say('चित्र चुने जा रहे हैं…');
+    const script = parseBoard($('own').value);
+    await autoVisuals(script, settings().key);
+    $('own').value = toText(script, true); $('own').oninput(); $('own').rows = 16;
+    say('चित्र लग गए। बॉक्स में * वाली लाइनें देखें, चाहें तो बदलें, फिर "Generate video" दबाएँ।');
+  } catch (e) { say('Failed: ' + e.message); } finally { busy = false; $('autopic').disabled = false; }
+};
 $('sample').onclick = () => {
   if ($('own').value.trim() && !confirm('बॉक्स में पहले से स्क्रिप्ट है। उसे हटाकर नमूना भरें?')) return;
   $('own').value = UREA_SAMPLE; $('own').oninput(); $('own').rows = 16;

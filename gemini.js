@@ -1,3 +1,4 @@
+import { guessVisuals } from './script.js';
 import { SPEAKERS, ORDER } from './speakers.js';
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const TEXT_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flash'];
@@ -163,16 +164,8 @@ export async function speakGroups(groups, voiceOf, key, ctx, progress) {
   return out;
 }
 
-export async function writeBoard(topic, key, extras = []) {
-  const kinds = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy']; // no graph: its numbers must come from the user
-  const prompt = `Write a Hindi explainer dialogue for a vertical farming video by PARTEEK TRADING COMPANY.
-ramu is Rampal (रामपाल), a worried farmer. dukandar is Lohan ji (लोहान जी), an honest agriculture shopkeeper.
-Topic: ${topic}
-Rules:
-- Spoken Hindi in Devanagari. Short lines, 12 to 16 turns, 150 to 200 words in total. Start with ramu describing what he sees.
-- title: the problem in at most 5 words.
-- board: what the screen shows from that line on. Use it on 7 to 10 lines, otherwise omit it. Its items:
-  question [the question] | leaf [what is seen on the leaf, naming the spot colour; optional disease name] |
+const KINDS = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy']; // no graph: its numbers must come from the user
+const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, naming the spot colour; optional disease name] |
   compare [underside symptom, upper side symptom] | weather [temperature range, fog or humidity, sowing time] |
   plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts] |
   versus ["name: first step > second step", "other name: first step > second step", "सही 1" or "सही 2"] (two people disagree; good opening) |
@@ -184,14 +177,24 @@ Rules:
   yellow ["नोक" or "नसें", heading, note] (a big leaf: yellow from the tip, or yellow with green veins) |
   paddy [heading, note] (flooded rice field, nutrient dissolving from the soil) |
   mol [heading, big ball label, small ball label, note] (glossy orbiting molecule balls) |
-  recap [2 to 4 things to remember] (use near the end).
+  recap [2 to 4 things to remember] (use near the end).`;
+
+export async function writeBoard(topic, key, extras = []) {
+  const prompt = `Write a Hindi explainer dialogue for a vertical farming video by PARTEEK TRADING COMPANY.
+ramu is Rampal (रामपाल), a worried farmer. dukandar is Lohan ji (लोहान जी), an honest agriculture shopkeeper.
+Topic: ${topic}
+Rules:
+- Spoken Hindi in Devanagari. Short lines, 12 to 16 turns, 150 to 200 words in total. Start with ramu describing what he sees.
+- title: the problem in at most 5 words.
+- board: what the screen shows from that line on. Use it on 7 to 10 lines, otherwise omit it. Its items:
+${BOARD_DOC}
   Prefer the picture types that fit the topic: versus, soil, balls, days, recap.
 - Use only symptoms you are sure belong to this topic. Do not invent figures. No chemical names or doses:
   say to use the product recommended by an expert, following its label.${others(extras)}`;
   const schema = { type: 'OBJECT', required: ['title', 'scenes'], properties: { title: str, scenes: { type: 'ARRAY', items: {
     type: 'OBJECT', required: ['speaker', 'narration'], properties: {
       speaker: { type: 'STRING', enum: ['ramu', 'dukandar', ...extras] }, narration: str,
-      board: { type: 'OBJECT', required: ['type', 'items'], properties: { type: { type: 'STRING', enum: kinds }, items: { type: 'ARRAY', items: str } } } } } } } };
+      board: { type: 'OBJECT', required: ['type', 'items'], properties: { type: { type: 'STRING', enum: KINDS }, items: { type: 'ARRAY', items: str } } } } } } } };
   const data = await call(TEXT_MODELS, key, () => ({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
@@ -201,7 +204,7 @@ Rules:
   const raw = JSON.parse(text), script = cleanScript(raw, 18);
   script.scenes.forEach((s, i) => {
     const b = raw.scenes[i].board;
-    if (b && kinds.includes(b.type) && Array.isArray(b.items)) s.board = { type: b.type, items: b.items.slice(0, 4).map(String) };
+    if (b && KINDS.includes(b.type) && Array.isArray(b.items)) s.board = { type: b.type, items: b.items.slice(0, 4).map(String) };
   });
   return { ...script, board: true };
 }
@@ -211,4 +214,31 @@ function others(extras) {
   if (!extras.length) return '';
   return `\nAlso in this episode, each speaking at least twice:\n` + extras.map((id) => `- speaker "${id}" is ${SPEAKERS[id].name}, ${SPEAKERS[id].role}.`).join('\n') +
     `\nUse 2 to 4 more turns for them, at most 220 words in total. Keep one speaker pair talking for several turns before changing.`;
+}
+
+// Picks a picture for every line of the user's own script that has none. The words are never changed.
+export async function autoVisuals(script, key) {
+  const free = script.scenes.map((s, i) => [s, i]).filter(([s]) => !s.board);
+  if (!free.length) return script;
+  if (key) try {
+    const lines = script.scenes.map((s, i) => `${i}. ${(SPEAKERS[s.speaker] || SPEAKERS.ramu).name}: ${s.narration}${s.board ? ' [already has a picture]' : ''}`).join('\n');
+    const prompt = `Below is a finished Hindi farming video script, one numbered line per scene. Its words are fixed: do not change, add or remove anything.
+Choose the best picture for each line that has none. Give a picture to 6 to 10 lines, the ones that show something; the picture stays on screen until the next one.
+Rules: use only facts, names and numbers that are in the script itself; no new claims, figures, chemical names or doses. Do not use the same picture type twice in a row. The last line should get a recap if it sums things up.
+Picture types and their items:
+${BOARD_DOC}
+Title of the video: ${script.title}
+Script:
+${lines}`;
+    const schema = { type: 'ARRAY', items: { type: 'OBJECT', required: ['line', 'type', 'items'], properties: { line: { type: 'INTEGER' }, type: { type: 'STRING', enum: KINDS.filter((k) => k !== 'graph') }, items: { type: 'ARRAY', items: str } } } };
+    const data = await call(TEXT_MODELS, key, () => ({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema } }));
+    const picks = JSON.parse(data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '[]');
+    let n = 0;
+    for (const p of picks) {
+      const s = script.scenes[p.line];
+      if (s && !s.board && KINDS.includes(p.type) && Array.isArray(p.items) && p.items.length) { s.board = { type: p.type, items: p.items.slice(0, 4).map(String) }; n++; }
+    }
+    if (n >= 3) return script;
+  } catch { /* fall back to the offline rules below */ }
+  return guessVisuals(script);
 }

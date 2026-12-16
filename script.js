@@ -94,3 +94,25 @@ export function addClosing(script, story, board) {
   });
   return script;
 }
+
+// Offline fallback for "pick pictures": simple keyword rules. Gemini does a better job when a key is set.
+const first = (s, n = 42) => { const t = s.split(/[।?!.]/)[0].trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') : t; };
+export function guessVisuals(script) {
+  const last = script.scenes.length - 1;
+  let prev = '';
+  script.scenes.forEach((s, i) => {
+    if (s.board) { prev = s.board.type; return; }
+    const t = s.narration, head = first(t);
+    let b = null;
+    if (i === last) b = { type: 'recap', items: [head] };
+    else if (/नसें|नसों/.test(t)) b = { type: 'yellow', items: ['नसें', head, ''] };
+    else if (/नोक/.test(t)) b = { type: 'yellow', items: ['नोक', head, ''] };
+    else if (/धान/.test(t)) b = { type: 'paddy', items: [head, ''] };
+    else if (/रेतील/.test(t)) b = { type: 'soil', items: ['रेतीली', head, ''] };
+    else if (/गैस|उड़/.test(t)) b = { type: 'soil', items: ['गैस', head, ''] };
+    else if (/जड़|नीचे ले|बह/.test(t)) b = { type: 'soil', items: ['पानी', head, ''] };
+    else if (/\?/.test(t)) b = { type: 'question', items: [head] };
+    if (b && b.type !== prev) { s.board = b; prev = b.type; }
+  });
+  return script;
+}

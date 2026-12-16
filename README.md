@@ -59,6 +59,7 @@ Full-size pictures:
 `* ग्राफ शीर्षक | नाम=संख्या | नाम=संख्या` (only your own numbers), `* दिन शीर्षक | पहला पानी=20–25 दिन | नोट`, `* याद बात 1 | बात 2 | बात 3`,
 `* खेत शीर्षक | बाएँ पौधे का नाम | दाएँ पौधे का नाम`, `* क्लोज़ शीर्षक | गेहूं का नाम | खरपतवार का नाम | नोट`, `* अणु शीर्षक | बड़ा गोला | छोटा गोला | नोट`,
 `* पीलापन नोक|नसें | शीर्षक | नोट`, `* धान शीर्षक | नोट`.
+The "चित्र अपने-आप लगाएँ" button (or just pressing Generate with your own script that has no `*` lines) picks the pictures for you.
 The "नमूना स्क्रिप्ट" button in the app fills in a ready example.
 You can pick up to two real photos; they replace the drawn leaves. Use your own photos or ones you have permission to use.
 
