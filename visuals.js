@@ -3,7 +3,7 @@
 import { person } from './cast.js';
 import { round, circle, textBlock } from './engine.js';
 
-export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol'];
+export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy'];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const chip = (c, text, x, y, w, fill, color = '#fff', size = 36, h = 76) => {
@@ -254,5 +254,65 @@ function mol(c, items, local, t) {
   if (note) { c.globalAlpha = ease((local - 1.2) / 0.5); chip(c, note, 540, 1140, 840, '#eef7d0', '#14532d', 44, 100); c.globalAlpha = 1; }
 }
 
-const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol };
+
+// ---- leaf yellowing and the flooded paddy field ----
+// items: नोक | नसें , heading , note. A big blade; the yellow starts at the tip, or fills the leaf while the veins stay green.
+function yellow(c, items, local, t) {
+  const [mode = '', head = '', note = ''] = items, veins = /नस/.test(mode);
+  const sky = c.createLinearGradient(0, 260, 0, 1300); sky.addColorStop(0, '#dff1fb'); sky.addColorStop(0.55, '#a8cf7a'); sky.addColorStop(1, '#5d7f35');
+  c.fillStyle = sky; c.fillRect(40, 260, 1000, 1040);
+  for (const [x, h, b] of [[190, 760, -120], [900, 820, 100], [330, 600, -60]]) blade3(c, x, 1300, h, b, 60, t, false);
+  const bx = 540, by = 1260, tx = 650, ty = 470, cx = 440, cy = 880, W = 120, k = ease(local / 1.6);
+  const P = (u) => [(1 - u) * (1 - u) * bx + 2 * u * (1 - u) * cx + u * u * tx, (1 - u) * (1 - u) * by + 2 * u * (1 - u) * cy + u * u * ty];
+  const N = (u) => { const [x1, y1] = P(Math.min(1, u + 0.01)), [x0, y0] = P(Math.max(0, u - 0.01)), d = Math.hypot(x1 - x0, y1 - y0) || 1; return [-(y1 - y0) / d, (x1 - x0) / d]; };
+  const wid = (u) => W * Math.pow(1 - u, 0.7) + 3;
+  const at = (u, f) => { const [x, y] = P(u), [nx, ny] = N(u), w = wid(u) * f; return [x + nx * w, y + ny * w]; };
+  const outline = () => { c.beginPath(); for (let i = 0; i <= 40; i++) { const [x, y] = at(i / 40, -1); i ? c.lineTo(x, y) : c.moveTo(x, y); } for (let i = 40; i >= 0; i--) { const [x, y] = at(i / 40, 1); c.lineTo(x, y); } c.closePath(); };
+  c.save(); c.translate(Math.sin(t * 1.4) * 6, 0);
+  outline(); c.fillStyle = shade(c, bx - W, bx + W, [[0, '#2c7a2e'], [0.5, '#62b84d'], [1, '#2a7530']]); c.fill();
+  c.save(); outline(); c.clip();
+  if (veins) {
+    c.globalAlpha = k; c.fillStyle = '#d9d34a'; c.fillRect(40, 260, 1000, 1040); c.globalAlpha = 1;
+    c.strokeStyle = '#2e8b32'; c.lineWidth = 7; c.lineCap = 'round';
+    for (let f = -0.8; f <= 0.81; f += 0.2) { c.beginPath(); for (let i = 0; i <= 30; i++) { const [x, y] = at(0.02 + (i / 30) * 0.9, f * (1 - 0.25 * Math.abs(f))); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+  } else {
+    // yellow comes down from the tip, reaching furthest along the middle
+    const a = 1 - 0.62 * k;
+    c.beginPath(); for (let i = 0; i <= 20; i++) { const f = -1 + i / 10, [x, y] = at(Math.min(1, a + 0.28 * Math.abs(f)), f); i ? c.lineTo(x, y) : c.moveTo(x, y); }
+    const [x1, y1] = at(1, 1), [x2, y2] = at(1, -1); c.lineTo(x1 + 40, y1 - 60); c.lineTo(x2 - 40, y2 - 60); c.closePath();
+    c.fillStyle = '#e3d44a'; c.fill();
+  }
+  c.restore();
+  c.strokeStyle = '#ffffff40'; c.lineWidth = 4; c.beginPath(); for (let i = 0; i <= 30; i++) { const [x, y] = P(i / 30); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+  c.restore();
+  if (head) chip(c, head, 540, 330, 880, veins ? '#9a8a00' : '#c77700', '#fff', 42, 90);
+  if (note) { c.globalAlpha = ease((local - 1.2) / 0.5); chip(c, note, 540, 1190, 840, '#fffbef', '#14532d', 44, 100); c.globalAlpha = 1; }
+}
+
+// items: heading | note. Flooded rice field: the pink dots (manganese) leave the soil and get carried away.
+function paddy(c, items, local, t) {
+  const [head = '', note = ''] = items, water = 700;
+  const sky = c.createLinearGradient(0, 260, 0, water); sky.addColorStop(0, '#6fb6ea'); sky.addColorStop(1, '#dff1fb');
+  c.fillStyle = sky; c.fillRect(40, 260, 1000, water - 260);
+  for (let i = 0; i < 7; i++) tuft(c, 120 + i * 140, water + 60, 0.9, t + i, false);
+  const w = c.createLinearGradient(0, water, 0, 900); w.addColorStop(0, '#7cc3f0cc'); w.addColorStop(1, '#3f8fd0cc');
+  c.fillStyle = w; c.fillRect(40, water, 1000, 200);
+  for (let i = 0; i < 9; i++) { c.strokeStyle = '#ffffff55'; c.lineWidth = 3; c.beginPath(); c.moveTo(80 + i * 110, water + 20 + (i % 3) * 18); c.quadraticCurveTo(120 + i * 110, water + 8, 160 + i * 110, water + 20 + (i % 3) * 18); c.stroke(); }
+  const soil = c.createLinearGradient(0, 900, 0, 1300); soil.addColorStop(0, '#8a6038'); soil.addColorStop(1, '#4a2f18');
+  c.fillStyle = soil; c.fillRect(40, 900, 1000, 400);
+  for (let i = 0; i < 60; i++) circle(c, 60 + ((i * 137) % 960), 930 + ((i * 89) % 340), 3 + (i % 3) * 2, '#b98a5a');
+  c.strokeStyle = '#fff'; c.lineCap = 'round';
+  for (let i = 0; i < 7; i++) for (let j = -3; j <= 3; j++) { c.lineWidth = 3; c.beginPath(); c.moveTo(120 + i * 140, 900); c.quadraticCurveTo(120 + i * 140 + j * 18, 1040, 120 + i * 140 + j * 34, 1000 + Math.abs(j) * 60); c.stroke(); }
+  // manganese dots leave the soil one after another
+  for (let i = 0; i < 44; i++) {
+    const x0 = 70 + ((i * 223) % 940), y0 = 960 + ((i * 97) % 300), k = Math.max(0, Math.min(1, (local - 0.5 - (i % 11) * 0.18) / 3.2));
+    const x = x0 + k * (60 + (i % 5) * 40) * (i % 2 ? 1 : -1) + Math.sin(t * 2 + i) * 6, y = y0 - k * (y0 - water - 30 - (i % 4) * 30);
+    c.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1; circle(c, x, y, 11, '#e96bd0'); c.globalAlpha = 1;
+  }
+  if (local > 1.2) { c.globalAlpha = ease((local - 1.2) / 0.4); chip(c, 'Mn घुला', 800, 1010, 250, '#c2188f', '#fff', 40, 76); c.globalAlpha = 1; }
+  if (head) chip(c, head, 540, 330, 880, '#14532dee', '#fff', 42, 90);
+  if (note) { c.globalAlpha = ease((local - 2) / 0.5); chip(c, note, 540, 1180, 880, '#fffbef', '#14532d', 40, 96); c.globalAlpha = 1; }
+}
+
+const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy };
 export const paintPanel = (c, board, local, t) => DRAW[board.type](c, board.items, Math.max(0, local), t);

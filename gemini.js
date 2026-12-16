@@ -164,7 +164,7 @@ export async function speakGroups(groups, voiceOf, key, ctx, progress) {
 }
 
 export async function writeBoard(topic, key, extras = []) {
-  const kinds = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol']; // no graph: its numbers must come from the user
+  const kinds = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy']; // no graph: its numbers must come from the user
   const prompt = `Write a Hindi explainer dialogue for a vertical farming video by PARTEEK TRADING COMPANY.
 ramu is Rampal (रामपाल), a worried farmer. dukandar is Lohan ji (लोहान जी), an honest agriculture shopkeeper.
 Topic: ${topic}
@@ -181,6 +181,8 @@ Rules:
   days [heading, "stage=days", "stage=days", short note] (only widely accepted crop stages) |
   field [heading, label of left plant, label of right plant] (deep perspective field, two plants in front) |
   closeup [heading, label of crop, label of weed or other plant, note] (leaf-joint close-up; only describe differences you are sure of) |
+  yellow ["नोक" or "नसें", heading, note] (a big leaf: yellow from the tip, or yellow with green veins) |
+  paddy [heading, note] (flooded rice field, nutrient dissolving from the soil) |
   mol [heading, big ball label, small ball label, note] (glossy orbiting molecule balls) |
   recap [2 to 4 things to remember] (use near the end).
   Prefer the picture types that fit the topic: versus, soil, balls, days, recap.
