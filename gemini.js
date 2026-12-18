@@ -164,7 +164,7 @@ export async function speakGroups(groups, voiceOf, key, ctx, progress) {
   return out;
 }
 
-const KINDS = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy']; // no graph: its numbers must come from the user
+const KINDS = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons']; // no graph: its numbers must come from the user
 const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, naming the spot colour; optional disease name] |
   compare [underside symptom, upper side symptom] | weather [temperature range, fog or humidity, sowing time] |
   plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts] |
@@ -175,6 +175,10 @@ const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, n
   field [heading, label of left plant, label of right plant] (deep perspective field, two plants in front) |
   closeup [heading, label of crop, label of weed or other plant, note] (leaf-joint close-up; only describe differences you are sure of) |
   yellow ["नोक" or "नसें", heading, note] (a big leaf: yellow from the tip, or yellow with green veins) |
+  tillers [heading, number of tillers/shoots, note] (a plant sending out shoots; only a number that is in the script) |
+  checks [heading, total plants, how many are lost, note] (row of plants with ticks and crosses; only numbers from the script) |
+  timeline [heading, "stage=detail", "stage=detail", up to 4 stages, short note] (steps along a line; detail only from the script) |
+  reasons [heading, reason, reason, reason] (a list of 2 to 4 causes) |
   paddy [heading, note] (flooded rice field, nutrient dissolving from the soil) |
   mol [heading, big ball label, small ball label, note] (glossy orbiting molecule balls) |
   recap [2 to 4 things to remember] (use near the end).`;

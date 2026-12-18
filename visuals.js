@@ -3,7 +3,7 @@
 import { person } from './cast.js';
 import { round, circle, textBlock } from './engine.js';
 
-export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy'];
+export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons'];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const chip = (c, text, x, y, w, fill, color = '#fff', size = 36, h = 76) => {
@@ -314,5 +314,84 @@ function paddy(c, items, local, t) {
   if (note) { c.globalAlpha = ease((local - 2) / 0.5); chip(c, note, 540, 1180, 880, '#fffbef', '#14532d', 40, 96); c.globalAlpha = 1; }
 }
 
-const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy };
+
+// ---- chalkboard diagrams: tillers, tick/cross row, timeline, reasons list ----
+const num = (v) => parseFloat(String(v).replace(/[०-९]/g, (d) => d.charCodeAt(0) - 2406).replace(/[^\d.]/g, '')) || 0;
+const board = (c) => { c.fillStyle = '#17482f'; c.fillRect(40, 260, 1000, 1040); c.fillStyle = '#5a3a1c'; c.fillRect(40, 1130, 1000, 170); c.fillStyle = '#6d4724'; c.fillRect(40, 1130, 1000, 14); };
+const stalk = (c, x, y, h, bend, col, w = 9) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + bend * 0.2, y - h * 0.6, x + bend, y - h); c.stroke(); };
+const ear = (c, x, y, s = 1) => { c.fillStyle = '#e8b923'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(x - 9 * s, y + i * 16 * s, 8 * s, 14 * s, -0.5, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 9 * s, y + i * 16 * s + 6, 8 * s, 14 * s, 0.5, 0, 7); c.fill(); } };
+
+// items: heading | number of tillers (your own number) | note. One plant sends out new shoots, each with an ear.
+function tillers(c, items, local, t) {
+  const [head = '', count = '', note = ''] = items, n = Math.max(2, Math.min(12, Math.round(num(count)) || 6));
+  board(c);
+  const cx = 540, base = 1135;
+  for (let i = 0; i < n; i++) {
+    const k = ease((local - 0.4 - i * 0.28) / 0.7), spread = (i - (n - 1) / 2) / Math.max(1, (n - 1) / 2), h = (300 + (1 - Math.abs(spread)) * 140) * k;
+    if (k <= 0) continue;
+    const x = cx + spread * 330 * Math.min(1, 0.5 + n / 14), sway = Math.sin(t * 1.5 + i) * 6;
+    stalk(c, cx + spread * 40, base, h, spread * 140 + sway, '#6fd35f');
+    if (k > 0.95) ear(c, cx + spread * 40 + spread * 140 + sway, base - h - 30, 0.8 + (1 - Math.abs(spread)) * 0.3);
+  }
+  if (head) chip(c, head, 540, 330, 880, '#f4c63d', '#1c1400', 42, 90);
+  const shown = Math.min(n, Math.floor(Math.max(0, local - 0.4) / 0.28) + 1);
+  if (count) { round(c, 70, 420, 220, 120, 24, '#33d36b'); textBlock(c, 'कल्ले', 180, 458, 190, 32, '#06361a', 1, 900); textBlock(c, String(shown), 180, 508, 190, 54, '#06361a', 1, 900); }
+  if (note) { c.globalAlpha = ease((local - 0.8 - n * 0.28) / 0.5); chip(c, note, 540, 1215, 880, '#ffca45', '#1c1400', 40, 88); c.globalAlpha = 1; }
+}
+
+// items: heading | total | lost | note. Row of plants: the first <lost> get a red cross. Numbers are yours only.
+function checks(c, items, local, t) {
+  const [head = '', total = '', lost = '', note = ''] = items, n = Math.max(2, Math.min(12, Math.round(num(total)) || 10)), m = Math.max(0, Math.min(n, Math.round(num(lost))));
+  board(c);
+  const gap = 900 / n, base = 1000;
+  c.fillStyle = '#7a4f28'; c.fillRect(40, base, 1000, 12);
+  for (let i = 0; i < n; i++) {
+    const x = 90 + gap * (i + 0.5), dead = (i * 7) % n < m, k = ease((local - i * 0.15) / 0.5);
+    const gone = dead && local > n * 0.15 + 0.8;
+    stalk(c, x, base, 300 * k * (gone ? 0.55 : 1), gone ? 40 : 0, gone ? '#b99a4a' : '#6fd35f', 10);
+    if (!gone) ear(c, x, base - 300 * k - 20, 0.6);
+    if (local > n * 0.15 + 0.4) { textBlock(c, gone ? '✗' : '✓', x, base + 70, 60, 54, gone ? '#ff5a4d' : '#6ee07a', 1, 900); }
+  }
+  if (head) chip(c, head, 540, 330, 880, '#f4c63d', '#1c1400', 42, 90);
+  if (note && m) { c.globalAlpha = ease((local - n * 0.15 - 1) / 0.5); chip(c, note, 540, 1215, 880, '#d32f2f', '#fff', 42, 90); c.globalAlpha = 1; }
+}
+
+// items: heading | "label=detail" ... | note. Points along a line, left to right. Text is yours only.
+function timeline(c, items, local, t) {
+  const [head = '', ...rest] = items;
+  board(c);
+  const pts = rest.filter((s) => s.includes('=')).slice(0, 4), note = rest.find((s) => !s.includes('='));
+  chip(c, head, 540, 330, 900, '#f4c63d', '#1c1400', 42, 90);
+  const y = 760, x0 = 210, x1 = 870, n = pts.length;
+  c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + (x1 - x0) * Math.min(1, local / (n * 0.9 + 0.5)), y); c.stroke();
+  pts.forEach((p, i) => {
+    const [label, detail] = pair(p, '='), x = n === 1 ? 540 : x0 + ((x1 - x0) * i) / (n - 1), k = ease((local - 0.2 - i * 0.9) / 0.5);
+    c.globalAlpha = k;
+    circle(c, x, y, 40, '#1f7a46'); circle(c, x, y, 40, '#0000'); c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, 40, 0, 7); c.stroke();
+    textBlock(c, String(i + 1), x, y + 3, 50, 40, '#fff', 1, 900);
+    chip(c, label, x, y + 120, Math.min(290, 620 / Math.max(1, n - 1)), '#fffbef', '#14532d', 34, 80);
+    if (detail) chip(c, detail, x, y - 120 - (i % 2) * 80, Math.min(290, 620 / Math.max(1, n - 1)), '#3f8fe0', '#fff', 34, 84);
+    c.globalAlpha = 1;
+  });
+  if (note) { c.globalAlpha = ease((local - n * 0.9) / 0.5); chip(c, note, 540, 1180, 880, '#d98e04', '#1c1400', 40, 88); c.globalAlpha = 1; }
+}
+
+// items: heading | reason | reason | reason (up to 4). Cards with a picture picked from the words.
+const symbol = (t) => (/पानी|सिंचाई|नमी/.test(t) ? '💧' : /नाइट्रोजन|यूरिया|खाद|पोषक/.test(t) ? '🧪' : /छाया|रोशनी|धूप|घनी/.test(t) ? '⛅' : /बीज|बुवाई/.test(t) ? '🌱' : /कीट|रोग|खरपतवार/.test(t) ? '🐛' : /ठंड|पाला|गर्मी|तापमान/.test(t) ? '🌡' : '➡');
+function reasons(c, items, local) {
+  const [head = '', ...rest] = items, rows = rest.slice(0, 4);
+  board(c);
+  chip(c, head, 540, 330, 880, '#d32f2f', '#fff', 42, 90);
+  rows.forEach((r, i) => {
+    const k = ease((local - 0.3 - i * 0.8) / 0.5), y = 430 + i * 170;
+    c.globalAlpha = k;
+    round(c, 100 - (1 - k) * 200, y, 880, 140, 28, '#ffffff12');
+    c.strokeStyle = '#4fd1a0'; c.lineWidth = 5; c.beginPath(); c.roundRect(100 - (1 - k) * 200, y, 880, 140, 28); c.stroke();
+    textBlock(c, symbol(r), 190 - (1 - k) * 200, y + 74, 100, 64, '#fff', 1);
+    textBlock(c, r, 600 - (1 - k) * 200, y + 72, 640, 42, '#fff', 2);
+    c.globalAlpha = 1;
+  });
+}
+
+const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy, tillers, checks, timeline, reasons };
 export const paintPanel = (c, board, local, t) => DRAW[board.type](c, board.items, Math.max(0, local), t);

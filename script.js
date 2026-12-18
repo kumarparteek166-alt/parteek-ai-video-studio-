@@ -60,7 +60,7 @@ export function parseAnnounce(text) {
 }
 
 // Board story: speaker lines as in parseStory, plus "* kind item | item" lines that set the board.
-const KINDS = { सवाल: 'question', पत्ती: 'leaf', तुलना: 'compare', मौसम: 'weather', पौधा: 'plant', काम: 'steps', बैज: 'badges', मुकाबला: 'versus', मिट्टी: 'soil', गोले: 'balls', ग्राफ: 'graph', दिन: 'days', याद: 'recap', खेत: 'field', क्लोज़: 'closeup', अणु: 'mol', पीलापन: 'yellow', धान: 'paddy' };
+const KINDS = { सवाल: 'question', पत्ती: 'leaf', तुलना: 'compare', मौसम: 'weather', पौधा: 'plant', काम: 'steps', बैज: 'badges', मुकाबला: 'versus', मिट्टी: 'soil', गोले: 'balls', ग्राफ: 'graph', दिन: 'days', याद: 'recap', खेत: 'field', क्लोज़: 'closeup', अणु: 'mol', पीलापन: 'yellow', धान: 'paddy', कल्ले: 'tillers', जाँच: 'checks', समयरेखा: 'timeline', वजहें: 'reasons' };
 export function parseBoard(text) {
   let title = '', subtitle = '';
   const boards = [], rest = [];
@@ -111,6 +111,7 @@ export function guessVisuals(script) {
     else if (/रेतील/.test(t)) b = { type: 'soil', items: ['रेतीली', head, ''] };
     else if (/गैस|उड़/.test(t)) b = { type: 'soil', items: ['गैस', head, ''] };
     else if (/जड़|नीचे ले|बह/.test(t)) b = { type: 'soil', items: ['पानी', head, ''] };
+    else if (/वजह|कारण/.test(t) && /,|और/.test(t)) b = { type: 'reasons', items: [head, ...t.split(/[,।]|\sऔर\s/).map((x) => x.trim()).filter((x) => x.length > 3).slice(1, 4)] };
     else if (/\?/.test(t)) b = { type: 'question', items: [head] };
     if (b && b.type !== prev) { s.board = b; prev = b.type; }
   });
