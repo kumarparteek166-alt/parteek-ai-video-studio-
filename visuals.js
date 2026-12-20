@@ -3,7 +3,7 @@
 import { person } from './cast.js';
 import { round, circle, textBlock } from './engine.js';
 
-export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons'];
+export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles'];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const chip = (c, text, x, y, w, fill, color = '#fff', size = 36, h = 76) => {
@@ -393,5 +393,52 @@ function reasons(c, items, local) {
   });
 }
 
-const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy, tillers, checks, timeline, reasons };
+
+// ---- spray tank and bottle test ----
+function jar(c, x, y, w, h, fill, level, t, lumps) {
+  c.fillStyle = '#0a2a1b'; round(c, x - w / 2, y, w, h, 28, '#0a2a1b');
+  const top = y + h * (1 - level);
+  c.save(); c.beginPath(); c.roundRect(x - w / 2 + 6, y + 6, w - 12, h - 12, 24); c.clip();
+  fill.forEach(([col, a0, a1]) => { c.fillStyle = col; c.fillRect(x - w / 2, y + h * (1 - a1), w, h * (a1 - a0)); });
+  c.fillStyle = '#ffffff55'; c.fillRect(x - w / 2, top, w, 5);
+  if (lumps) for (let i = 0; i < lumps; i++) { const px = x - w / 2 + 40 + ((i * 97) % (w - 80)), py = top + 30 + ((i * 53 + Math.sin(t * 2 + i) * 6) % Math.max(40, y + h - top - 70)); circle(c, px, py, 16 + (i % 3) * 5, '#fff7e0'); }
+  c.restore();
+  c.strokeStyle = '#d7efe2'; c.lineWidth = 7; c.beginPath(); c.roundRect(x - w / 2, y, w, h, 28); c.stroke();
+  round(c, x - 50, y - 26, 100, 34, 10, '#3b82f6');
+}
+
+// items: heading | step | step ... up to 6, in the order to pour. Optional first item "गाँठें" shows lumps instead.
+function tank(c, items, local, t) {
+  const lumps = items[0] === 'गाँठें', [head = '', ...rest] = lumps ? items.slice(1) : items, steps = rest.slice(0, 6);
+  dark(c); chip(c, head, 540, 325, 900, '#ffffff22', '#ffca45', 42, 90);
+  const cols = ['#4aa3df', '#8b6b3a', '#6b8e3a', '#c9b45a', '#e9e3d0', '#9b7ad9'];
+  const shown = Math.min(steps.length, Math.floor(Math.max(0, local - 0.3) / 1.1) + 1);
+  const layers = []; let lv = 0;
+  steps.slice(0, shown).forEach((st, i) => { const a0 = lv, a1 = lv + (i ? 0.1 : 0.5); lv = a1; layers.push([cols[i], a0, a1]); });
+  jar(c, 540, 400, 330, 470, layers, Math.min(0.95, lv), t, lumps ? 14 : 0);
+  steps.forEach((st, i) => {
+    const on = i < shown, y = 930 + i * 58 - Math.max(0, steps.length - 5) * 0;
+    c.globalAlpha = on ? 1 : 0.25;
+    round(c, 90, y, 900, 50, 25, i === shown - 1 ? cols[i] : '#ffffff14');
+    circle(c, 125, y + 25, 19, cols[i]); textBlock(c, String(i + 1), 125, y + 27, 30, 26, '#fff', 1, 900);
+    textBlock(c, st, 560, y + 26, 780, 28, i === shown - 1 ? '#fff' : '#e8f4ec', 1, 900);
+    c.globalAlpha = 1;
+  });
+}
+
+// items: heading | label | label | label. Three bottles: layers on top, lumps, sediment. The labels are yours.
+function bottles(c, items, local, t) {
+  const [head = '', ...rest] = items; dark(c);
+  chip(c, head, 540, 325, 900, '#ffffff22', '#ffca45', 42, 90);
+  [0, 1, 2].forEach((i) => {
+    const x = 220 + i * 320, k = ease((local - 0.3 - i * 0.7) / 0.6);
+    c.globalAlpha = k;
+    const fill = [[['#4aa3df', 0, 0.55], ['#d9b84a', 0.55, 0.72]], [['#bcd9ea', 0, 0.72]], [['#4aa3df', 0, 0.62], ['#7a5530', 0, 0.14]]][i];
+    jar(c, x, 520, 220, 520, fill, 0.72, t, i === 1 ? 9 : 0);
+    if (rest[i]) chip(c, rest[i], x, 1150, 290, ['#d98e04', '#d32f2f', '#8a5a2b'][i], '#fff', 34, 84);
+    c.globalAlpha = 1;
+  });
+}
+
+const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy, tillers, checks, timeline, reasons, tank, bottles };
 export const paintPanel = (c, board, local, t) => DRAW[board.type](c, board.items, Math.max(0, local), t);
