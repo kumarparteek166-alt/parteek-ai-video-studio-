@@ -3,7 +3,7 @@
 import { person } from './cast.js';
 import { round, circle, textBlock } from './engine.js';
 
-export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles'];
+export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel'];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const chip = (c, text, x, y, w, fill, color = '#fff', size = 36, h = 76) => {
@@ -440,5 +440,41 @@ function bottles(c, items, local, t) {
   });
 }
 
-const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy, tillers, checks, timeline, reasons, tank, bottles };
+
+// ---- element tiles and the barrel ----
+// items: heading | "C=कार्बन=1" ... up to 17 (third part = group 1, 2 or 3 sets the colour; optional) | optional note
+function tiles(c, items, local, t) {
+  const [head = '', ...rest] = items, list = rest.filter((x) => x.includes('=')).slice(0, 17), note = rest.find((x) => !x.includes('='));
+  dark(c); chip(c, head, 540, 325, 900, '#ffffff22', '#ffca45', 42, 90);
+  const cols = ['#2d7fd3', '#2f9e55', '#a8662a'], cw = 180, ch = 160, per = list.length > 12 ? 5 : 4;
+  list.forEach((it, i) => {
+    const [sym, name, g] = it.split('=').map((x) => x.trim()), k = ease((local - 0.15 - i * 0.18) / 0.4), col = cols[(Number(g) || 1) - 1] || cols[0];
+    const rowN = Math.min(per, list.length - Math.floor(i / per) * per), x = 540 + ((i % per) - (rowN - 1) / 2) * (cw + 14), y = 440 + Math.floor(i / per) * (ch + 16);
+    c.save(); c.globalAlpha = k; c.translate(x, y + ch / 2); c.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
+    round(c, -cw / 2, -ch / 2, cw, ch, 22, col);
+    c.strokeStyle = '#ffffff90'; c.lineWidth = 3; c.beginPath(); c.roundRect(-cw / 2, -ch / 2, cw, ch, 22); c.stroke();
+    textBlock(c, sym, 0, -10, cw - 20, 66, '#fff', 1, 900); textBlock(c, name, 0, 52, cw - 14, 28, '#ffffffee', 1);
+    c.restore();
+  });
+  if (note) { c.globalAlpha = ease((local - 0.5 - list.length * 0.18) / 0.5); chip(c, note, 540, 1230, 900, '#ffca45', '#1c1400', 40, 84); c.globalAlpha = 1; }
+}
+
+// items: heading | label x up to 8 | last item "कम: label" marks the short stave. Water rises to the shortest. A picture, not measured data.
+function barrel(c, items, local, t) {
+  const [head = '', ...rest] = items, low = rest.find((x) => x.startsWith('कम:')), labels = rest.filter((x) => !x.startsWith('कम:')).slice(0, 8);
+  const shortName = low ? low.slice(3).trim() : '', n = Math.max(3, labels.length);
+  dark(c); chip(c, head, 540, 325, 900, '#d32f2f', '#fff', 42, 90);
+  const x0 = 120, W = 840, w = W / n, base = 1090, tall = 560, level = 240 * ease(local / 1.5);
+  labels.forEach((lb, i) => {
+    const sh = lb === shortName, h = sh ? 300 : tall;
+    round(c, x0 + i * w + 3, base - h, w - 6, h, 8, sh ? '#d98e04' : '#a8662a');
+    c.strokeStyle = '#5a3412'; c.lineWidth = 3; c.beginPath(); c.moveTo(x0 + i * w + w / 2, base - h + 10); c.lineTo(x0 + i * w + w / 2, base - 8); c.stroke();
+    textBlock(c, lb, x0 + i * w + w / 2, base - h + 44, w - 8, 30, '#fff', 1, 900);
+  });
+  const rise = Math.min(285, level * 1.2); c.fillStyle = '#3fa0e6bb'; c.fillRect(x0 + 3, base - rise, W - 6, rise);
+  c.fillStyle = '#6a6a72'; c.fillRect(x0 - 8, base - 330, W + 16, 14); c.fillRect(x0 - 8, base - 140, W + 16, 14);
+  if (low) { const k = ease((local - 2) / 0.6); c.globalAlpha = k; for (let i = 0; i < 6; i++) { const dx = x0 + labels.indexOf(shortName) * w + w / 2 + (i - 2.5) * 16, dy = base - 300 + ((t * 120 + i * 40) % 160); circle(c, dx, dy, 8, '#3fa0e6'); } chip(c, 'सबसे छोटी पट्टी = पानी यहीं से बह जाता है', 540, 1215, 920, '#ffca45', '#1c1400', 36, 84); c.globalAlpha = 1; }
+}
+
+const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy, tillers, checks, timeline, reasons, tank, bottles, tiles, barrel };
 export const paintPanel = (c, board, local, t) => DRAW[board.type](c, board.items, Math.max(0, local), t);

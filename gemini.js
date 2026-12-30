@@ -164,7 +164,7 @@ export async function speakGroups(groups, voiceOf, key, ctx, progress) {
   return out;
 }
 
-const KINDS = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles']; // no graph: its numbers must come from the user
+const KINDS = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel']; // no graph: its numbers must come from the user
 const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, naming the spot colour; optional disease name] |
   compare [underside symptom, upper side symptom] | weather [temperature range, fog or humidity, sowing time] |
   plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts] |
@@ -181,6 +181,8 @@ const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, n
   reasons [heading, reason, reason, reason] (a list of 2 to 4 causes) |
   tank [heading, step 1..6] (spray tank filled layer by layer in the order given; first item may be the word गाँठें to show lumps) |
   bottles [heading, label, label, label] (three jars: layers on top, lumps, sediment) |
+  tiles [heading, "symbol=name=group 1/2/3" up to 17, optional note] (coloured element tiles, e.g. C=कार्बन=1) |
+  barrel [heading, up to 8 stave labels, "कम: label" for the shortest stave] (Liebig barrel: the lowest stave sets the level) |
   paddy [heading, note] (flooded rice field, nutrient dissolving from the soil) |
   mol [heading, big ball label, small ball label, note] (glossy orbiting molecule balls) |
   recap [2 to 4 things to remember] (use near the end).`;
