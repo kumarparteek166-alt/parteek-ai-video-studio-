@@ -478,4 +478,4 @@ function barrel(c, items, local, t) {
 }
 
 const DRAW = { ...DRAW2, versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy, tillers, checks, timeline, reasons, tank, bottles, tiles, barrel };
-export const paintPanel = (c, board, local, t) => DRAW[board.type](c, board.items, Math.max(0, local), t);
+export const paintPanel = (c, board, local, t) => DRAW[board.type](c, board.items, Math.max(0, local), t, board);

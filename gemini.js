@@ -5,7 +5,35 @@ const TEXT_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flas
 const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview'];
 export const ICONS = ['crop', 'seed', 'water', 'sun', 'soil', 'pest', 'fertilizer', 'money', 'tractor', 'weather'];
 
+const cfgNow = () => { try { return JSON.parse(localStorage.getItem('pvs') || '{}'); } catch { return {}; } };
+// Picture kind "चित्र" (an AI-made picture) is offered to the writer only when an image key is set.
+export const imageOn = (cfg = cfgNow()) => (cfg.imgprov === 'openai' ? !!cfg.okey : cfg.imgprov === 'gemini' ? !!cfg.key : false);
+const kindsNow = () => (imageOn() ? KINDS : KINDS.filter((k) => k !== 'चित्र'));
+const docNow = () => (imageOn() ? BOARD_DOC + IMG_DOC : BOARD_DOC);
+
+// Text written by OpenAI (ChatGPT's API) instead of Gemini. The Gemini-style request is translated and the answer is returned in Gemini's shape.
+async function callOpenAI(bodyFor, cfg) {
+  if (!cfg.okey) throw new Error('Settings में OpenAI API key डालकर Save करें।');
+  const body = bodyFor('openai'), schema = body.generationConfig?.responseSchema;
+  const prompt = body.contents.map((c) => c.parts.map((p) => p.text || '').join('')).join('\n');
+  const lower = (x) => (Array.isArray(x) ? x.map(lower) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'type' && typeof v === 'string' ? v.toLowerCase() : lower(v)])) : x);
+  const list = schema?.type === 'ARRAY'; // JSON mode needs an object at the top, so a list is wrapped and unwrapped again
+  const shape = schema ? lower(list ? { type: 'OBJECT', required: ['items'], properties: { items: schema } } : schema) : null;
+  const content = shape ? `${prompt}\n\nReply with JSON only, matching this JSON schema exactly:\n${JSON.stringify(shape)}` : prompt;
+  const model = cfg.omodel || 'gpt-5.5';
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.okey },
+    body: JSON.stringify({ model, messages: [{ role: 'user', content }], ...(shape ? { response_format: { type: 'json_object' } } : {}) }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`OpenAI error ${res.status} (${model}): ${data.error?.message || res.statusText}`);
+  let text = data.choices?.[0]?.message?.content || '';
+  if (list && text) try { text = JSON.stringify(JSON.parse(text).items || []); } catch { /* leave as is */ }
+  return { candidates: [{ content: { parts: [{ text }] } }] };
+}
+
 async function call(models, key, bodyFor) {
+  if (models === TEXT_MODELS && cfgNow().provider === 'openai') return callOpenAI(bodyFor, cfgNow());
   let last;
   for (const model of models) {
     const res = await fetch(`${BASE}${model}:generateContent`, {
@@ -164,7 +192,7 @@ export async function speakGroups(groups, voiceOf, key, ctx, progress) {
   return out;
 }
 
-const KINDS = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel', 'लक्षण', 'चलते', 'शक', 'पहचान', 'जड़', 'रतुआ', 'घटे', 'दोजाँच', 'बारी', 'रुको', 'बुलबुला']; // no graph: its numbers must come from the user
+const KINDS = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel', 'लक्षण', 'चलते', 'शक', 'पहचान', 'जड़', 'रतुआ', 'घटे', 'दोजाँच', 'बारी', 'रुको', 'बुलबुला', 'चित्र']; // no graph: its numbers must come from the user
 const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, naming the spot colour; optional disease name] |
   compare [underside symptom, upper side symptom] | weather [temperature range, fog or humidity, sowing time] |
   plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts] |
@@ -197,6 +225,8 @@ const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, n
   paddy [heading, note] (flooded rice field, nutrient dissolving from the soil) |
   mol [heading, big ball label, small ball label, note] (glossy orbiting molecule balls) |
   recap [2 to 4 things to remember] (use near the end).`;
+const IMG_DOC = `
+  चित्र [what the picture shows, in plain English, one sentence; short Hindi caption] (an AI-drawn picture: use only when no other type fits the topic, and NEVER for disease, pest or nutrient-deficiency symptoms, which must use the drawn types above).`;
 
 export async function writeBoard(topic, key, extras = []) {
   const prompt = `Write a Hindi explainer dialogue for a vertical farming video by PARTEEK TRADING COMPANY.
@@ -206,14 +236,14 @@ Rules:
 - Spoken Hindi in Devanagari. Short lines, 12 to 16 turns, 150 to 200 words in total. Start with ramu describing what he sees.
 - title: the problem in at most 5 words.
 - board: what the screen shows from that line on. Use it on 7 to 10 lines, otherwise omit it. Its items:
-${BOARD_DOC}
+${docNow()}
   Prefer the picture types that fit the topic: versus, soil, balls, days, recap.
 - Use only symptoms you are sure belong to this topic. Do not invent figures. No chemical names or doses:
   say to use the product recommended by an expert, following its label.${others(extras)}`;
   const schema = { type: 'OBJECT', required: ['title', 'scenes'], properties: { title: str, scenes: { type: 'ARRAY', items: {
     type: 'OBJECT', required: ['speaker', 'narration'], properties: {
       speaker: { type: 'STRING', enum: ['ramu', 'dukandar', ...extras] }, narration: str,
-      board: { type: 'OBJECT', required: ['type', 'items'], properties: { type: { type: 'STRING', enum: KINDS }, items: { type: 'ARRAY', items: str } } } } } } } };
+      board: { type: 'OBJECT', required: ['type', 'items'], properties: { type: { type: 'STRING', enum: kindsNow() }, items: { type: 'ARRAY', items: str } } } } } } } };
   const data = await call(TEXT_MODELS, key, () => ({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
@@ -245,11 +275,11 @@ export async function autoVisuals(script, key) {
 Choose the best picture for each line that has none. Give a picture to 6 to 10 lines, the ones that show something; the picture stays on screen until the next one.
 Rules: use only facts, names and numbers that are in the script itself; no new claims, figures, chemical names or doses. Do not use the same picture type twice in a row. The last line should get a recap if it sums things up.
 Picture types and their items:
-${BOARD_DOC}
+${docNow()}
 Title of the video: ${script.title}
 Script:
 ${lines}`;
-    const schema = { type: 'ARRAY', items: { type: 'OBJECT', required: ['line', 'type', 'items'], properties: { line: { type: 'INTEGER' }, type: { type: 'STRING', enum: KINDS.filter((k) => k !== 'graph') }, items: { type: 'ARRAY', items: str } } } };
+    const schema = { type: 'ARRAY', items: { type: 'OBJECT', required: ['line', 'type', 'items'], properties: { line: { type: 'INTEGER' }, type: { type: 'STRING', enum: kindsNow().filter((k) => k !== 'graph') }, items: { type: 'ARRAY', items: str } } } };
     const data = await call(TEXT_MODELS, key, () => ({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema } }));
     const picks = JSON.parse(data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '[]');
     let n = 0;

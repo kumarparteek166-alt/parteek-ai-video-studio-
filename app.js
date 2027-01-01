@@ -1,4 +1,5 @@
-import { writeScript, writeStory, writeBoard, speak, speakGroups, pairUp, cleanScript, autoVisuals } from './gemini.js';
+import { makeImage } from './images.js';
+import { imageOn, writeScript, writeStory, writeBoard, speak, speakGroups, pairUp, cleanScript, autoVisuals } from './gemini.js';
 import { parseScript, parseStory, parseBoard, parseAnnounce, productScene, toText, addClosing } from './script.js';
 import { SPEAKERS } from './speakers.js';
 import { speakSarvam, SARVAM_VOICES } from './sarvam.js';
@@ -12,12 +13,13 @@ const say = (msg, p) => { $('status').textContent = msg; $('bar').hidden = p ===
 
 // ---- settings ----
 for (const [k, v] of Object.entries(settings())) if ($(k)) $(k).value = v;
-if (!settings().key && !settings().skey) $('settings').open = true;
+if (!settings().key && !settings().skey && !settings().okey) $('settings').open = true;
+const textKeyOf = (cfg) => (cfg.provider === 'openai' ? cfg.okey : cfg.key);
 $('save').onclick = () => {
-  localStorage.setItem('pvs', JSON.stringify({ key: $('key').value.trim(), voice: $('voice').value, tts: $('tts').value, skey: $('skey').value.trim(), svoice: $('svoice').value, phone: $('phone').value.trim(), res: $('res').value }));
+  localStorage.setItem('pvs', JSON.stringify({ key: $('key').value.trim(), voice: $('voice').value, tts: $('tts').value, skey: $('skey').value.trim(), svoice: $('svoice').value, phone: $('phone').value.trim(), provider: $('provider').value, okey: $('okey').value.trim(), omodel: $('omodel').value.trim(), imgprov: $('imgprov').value, imodel: $('imodel').value.trim(), res: $('res').value }));
   $('settings').open = false; say('Settings saved on this phone.');
 };
-$('forget').onclick = () => { $('key').value = $('skey').value = ''; $('save').onclick(); say('API keys deleted from this phone.'); };
+$('forget').onclick = () => { $('key').value = $('skey').value = $('okey').value = ''; $('save').onclick(); say('API keys deleted from this phone.'); };
 
 // ---- remember what was typed ----
 for (const id of ['own', 'announce']) {
@@ -198,7 +200,9 @@ async function make(demo) {
   const products = rows().map((r) => ({ name: r.querySelector('.pname').value.trim(), info: r.querySelector('.pinfo').value, file: r.querySelector('.pphoto').files[0] })).filter((p) => p.name);
   const sarvam = cfg.tts === 'sarvam';
   // With your own script and a Sarvam voice, Gemini is not needed at all.
-  if (!demo && !cfg.key && !(sarvam && own)) { $('settings').open = true; return say('Add your Gemini API key in Settings, then press Save.'); }
+  const textKey = textKeyOf(cfg);
+  if (!demo && !sarvam && !cfg.key) { $('settings').open = true; return say('Gemini की आवाज़ के लिए Settings में Gemini API key डालकर Save करें (या Sarvam आवाज़ चुनें)।'); }
+  if (!demo && !own && !textKey) { $('settings').open = true; return say(cfg.provider === 'openai' ? 'Settings में OpenAI API key डालकर Save करें।' : 'Add your Gemini API key in Settings, then press Save.'); }
   if (!demo && sarvam && !cfg.skey) { $('settings').open = true; return say('Settings में Sarvam API key डालकर Save करें।'); }
   if (announce && !own) return say('लोहान जी क्या बोलेंगे, वह लिखें।');
   if (!demo && !topic && !own) return say('Type a topic or your own script first.');
@@ -212,11 +216,11 @@ async function make(demo) {
     say('1/3 Writing the Hindi script…');
     const script = demo ? cleanScript(DEMO)
       : announce ? parseAnnounce(own)
-      : board ? (own ? parseBoard(own) : await writeBoard(topic, cfg.key, extras()))
-      : story ? (own ? parseStory(own) : await writeStory(topic, cfg.key, episode, extras()))
-      : own ? parseScript(own) : await writeScript(topic, cfg.key);
+      : board ? (own ? parseBoard(own) : await writeBoard(topic, textKey, extras()))
+      : story ? (own ? parseStory(own) : await writeStory(topic, textKey, episode, extras()))
+      : own ? parseScript(own) : await writeScript(topic, textKey);
     // your own script with no pictures marked: the app chooses the best ones
-    if (board && own && script.scenes.filter((s) => s.board).length < script.scenes.length * 0.4) { say('1/3 आपकी स्क्रिप्ट के हिसाब से चित्र चुने जा रहे हैं…'); await autoVisuals(script, cfg.key); }
+    if (board && own && script.scenes.filter((s) => s.board).length < script.scenes.length * 0.4) { say('1/3 आपकी स्क्रिप्ट के हिसाब से चित्र चुने जा रहे हैं…'); await autoVisuals(script, textKey); }
     if (!demo && products.length) {
       const items = [];
       for (const [n, p] of products.entries()) {
@@ -231,6 +235,14 @@ async function make(demo) {
     }
     if (own && topic && !demo && !board) script.title = topic; // shown as the heading
     if (!demo && !announce) addClosing(script, story, board);
+    let picNote = '';
+    const pics = demo ? [] : script.scenes.filter((s) => s.board?.type === 'चित्र');
+    for (const [n, s] of pics.entries()) {
+      const [what = '', cap = ''] = s.board.items, plain = () => { s.board = { type: 'badges', items: [cap || what.slice(0, 40)] }; };
+      if (!imageOn(cfg)) { plain(); picNote = ' चित्र की key न होने से AI तस्वीर नहीं बनी।'; continue; }
+      say(`1/3 AI तस्वीर बन रही है ${n + 1}/${pics.length}… (1 मिनट तक लग सकता है)`);
+      try { s.board.img = await makeImage(what, cfg); } catch (e) { plain(); picNote = ' कुछ AI तस्वीरें नहीं बनीं: ' + e.message; }
+    }
     let voice = null, storyCuts = null;
     if (!demo && (sarvam || story)) {
       // Sarvam speaks one line at a time, so every scene change is exact. Gemini takes two speakers per request.
@@ -291,7 +303,7 @@ async function make(demo) {
     
     await showLibrary();
     if (story) { $('episode').value = episode + 1; $('episode').onchange(); }
-    say('Done. Your video is in "My videos" below.' +
+    say('Done. Your video is in "My videos" below.' + picNote +
       (film.duration > 95 ? ' Note: it is longer than 90 s.' : '') +
       (/avc1\+mp4a|mp4a\+avc1/.test(await codecsOf(blob)) ? '' : ' चेतावनी: इस फोन के Chrome ने H.264/AAC MP4 नहीं बनाया, WhatsApp पर न चले तो Chrome अपडेट करें।'));
   } catch (e) {
@@ -304,14 +316,15 @@ async function make(demo) {
 async function preview() {
   if (busy) return;
   const cfg = settings(), topic = $('topic').value.trim();
-  if (!cfg.key) { $('settings').open = true; return say('Settings में Gemini API key डालकर Save करें।'); }
+  const textKey = textKeyOf(cfg);
+  if (!textKey) { $('settings').open = true; return say(cfg.provider === 'openai' ? 'Settings में OpenAI API key डालकर Save करें।' : 'Settings में Gemini API key डालकर Save करें।'); }
   if (!topic) return say('पहले ऊपर topic लिखें।');
   if ($('own').value.trim() && !confirm('बॉक्स में पहले से स्क्रिप्ट है। उसे हटाकर नई लिखें?')) return;
   busy = true; $('generate').disabled = $('demo').disabled = $('preview').disabled = true;
   try {
     say('स्क्रिप्ट लिखी जा रही है…');
     const mode = $('mode').value, story = mode === 'story' || mode === 'board';
-    const script = mode === 'board' ? await writeBoard(topic, cfg.key, extras()) : story ? await writeStory(topic, cfg.key, Math.max(1, Number($('episode').value) || 1), extras()) : await writeScript(topic, cfg.key);
+    const script = mode === 'board' ? await writeBoard(topic, textKey, extras()) : story ? await writeStory(topic, textKey, Math.max(1, Number($('episode').value) || 1), extras()) : await writeScript(topic, textKey);
     addClosing(script, story, mode === 'board');
     $('own').value = toText(script, story);
     $('own').oninput();
@@ -333,7 +346,7 @@ $('autopic').onclick = async () => {
   try {
     say('चित्र चुने जा रहे हैं…');
     const script = parseBoard($('own').value);
-    await autoVisuals(script, settings().key);
+    await autoVisuals(script, textKeyOf(settings()));
     $('own').value = toText(script, true); $('own').oninput(); $('own').rows = 16;
     say('चित्र लग गए। बॉक्स में * वाली लाइनें देखें, चाहें तो बदलें, फिर "Generate video" दबाएँ।');
   } catch (e) { say('Failed: ' + e.message); } finally { busy = false; $('autopic').disabled = false; }

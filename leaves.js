@@ -2,7 +2,7 @@
 // Everything is drawn inside x 40..1040, y 260..1300. These are teaching pictures, not photographs.
 import { round, circle, textBlock } from './engine.js';
 
-export const PANELS2 = ['लक्षण', 'चलते', 'शक', 'पहचान', 'जड़', 'रतुआ', 'घटे', 'दोजाँच', 'बारी', 'रुको', 'बुलबुला'];
+export const PANELS2 = ['लक्षण', 'चलते', 'शक', 'पहचान', 'जड़', 'रतुआ', 'घटे', 'दोजाँच', 'बारी', 'रुको', 'बुलबुला', 'चित्र'];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\s\u093c]/g, '');
@@ -296,4 +296,16 @@ function bubbleLeaf(c, items, local, t) {
   c.restore();
 }
 
-export const DRAW2 = { 'लक्षण': symptomCard, 'चलते': moving, 'शक': suspect, 'पहचान': lookGrid, 'जड़': roots, 'रतुआ': rustHand, 'घटे': lossBars, 'दोजाँच': twoTests, 'बारी': yourTurn, 'रुको': hookLeaf, 'बुलबुला': bubbleLeaf };
+// items: what the picture shows | short Hindi caption. board.img is filled by the app before recording (AI-made picture).
+function aiPicture(c, items, local, t, board) {
+  const [, cap = ''] = items, img = board?.img;
+  if (!img) {
+    const g = c.createLinearGradient(0, 260, 0, 1300); g.addColorStop(0, '#17553a'); g.addColorStop(1, DEEP); c.fillStyle = g; c.fillRect(40, 260, 1000, 1040);
+    textBlock(c, cap || 'चित्र', 540, 780, 860, 60, '#ffd54a', 2, 900); return;
+  }
+  const zoom = 1.04 + Math.min(local, 12) * 0.008, s = Math.max(1000 / img.width, 1040 / img.height) * zoom;
+  c.save(); c.translate(540, 780); c.scale(s, s); c.drawImage(img, -img.width / 2, -img.height / 2); c.restore();
+  if (cap) { const g = c.createLinearGradient(0, 1080, 0, 1300); g.addColorStop(0, '#00000000'); g.addColorStop(1, '#000000aa'); c.fillStyle = g; c.fillRect(40, 1080, 1000, 220); c.globalAlpha = ease(local / 0.5); chip(c, cap, 540, 1235, 900, '#ffca45', '#1c1400', 42, 88); c.globalAlpha = 1; }
+}
+
+export const DRAW2 = { 'चित्र': aiPicture, 'लक्षण': symptomCard, 'चलते': moving, 'शक': suspect, 'पहचान': lookGrid, 'जड़': roots, 'रतुआ': rustHand, 'घटे': lossBars, 'दोजाँच': twoTests, 'बारी': yourTurn, 'रुको': hookLeaf, 'बुलबुला': bubbleLeaf };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.sarvam.ai; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data: blob:; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.sarvam.ai https://api.openai.com; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data: blob:; script-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0f3d2a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -52,7 +52,7 @@ a{color:#ffd54a}
     <label for="episode">भाग नंबर (सीरीज़)</label>
     <input id="episode" type="number" min="1" value="1">
     <p class="small">अपनी कहानी लिखें तो हर लाइन ऐसे शुरू करें: "रामपाल: ..." या "लोहान जी: ..."। "-" वाली लाइन स्क्रीन पर पॉइंट बनेगी।</p>
-    <p class="small">बोर्ड वाली कहानी में "*" वाली लाइन बोर्ड बदलती है: * सवाल, * पत्ती, * तुलना, * मौसम, * पौधा, * काम, * बैज, * मुकाबला, * मिट्टी, * गोले, * ग्राफ, * दिन, * याद, * खेत, * क्लोज़, * अणु, * पीलापन, * धान, * कल्ले, * जाँच, * समयरेखा, * वजहें, * टंकी, * बोतलें, * तत्व, * बाल्टी, * लक्षण, * चलते, * शक, * पहचान, * जड़, * रतुआ, * घटे, * दोजाँच, * बारी, * रुको, * बुलबुला। हिस्सों के बीच | लगाएँ।</p>
+    <p class="small">बोर्ड वाली कहानी में "*" वाली लाइन बोर्ड बदलती है: * सवाल, * पत्ती, * तुलना, * मौसम, * पौधा, * काम, * बैज, * मुकाबला, * मिट्टी, * गोले, * ग्राफ, * दिन, * याद, * खेत, * क्लोज़, * अणु, * पीलापन, * धान, * कल्ले, * जाँच, * समयरेखा, * वजहें, * टंकी, * बोतलें, * तत्व, * बाल्टी, * चित्र, * लक्षण, * चलते, * शक, * पहचान, * जड़, * रतुआ, * घटे, * दोजाँच, * बारी, * रुको, * बुलबुला। हिस्सों के बीच | लगाएँ।</p>
     <div class="row"><button type="button" id="sample">🌾 नमूना स्क्रिप्ट भरें (यूरिया)</button></div>
   </div>
   <div id="realbox" hidden>
@@ -94,6 +94,16 @@ a{color:#ffd54a}
 <section>
   <details id="settings">
     <summary>Settings</summary>
+    <label for="provider">स्क्रिप्ट कौन लिखे</label>
+    <select id="provider"><option value="gemini">Gemini</option><option value="openai">OpenAI (ChatGPT का API)</option></select>
+    <label for="okey">OpenAI API key (सिर्फ़ OpenAI के लिए)</label>
+    <input id="okey" type="password" autocomplete="off" spellcheck="false">
+    <label for="omodel">OpenAI लिखने वाला मॉडल (खाली = gpt-5.5)</label>
+    <input id="omodel" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-5.5">
+    <label for="imgprov">AI तस्वीरें (* चित्र) किससे बनें</label>
+    <select id="imgprov"><option value="">बंद</option><option value="openai">OpenAI</option><option value="gemini">Gemini</option></select>
+    <label for="imodel">तस्वीर वाला मॉडल (खाली = अपने-आप)</label>
+    <input id="imodel" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-image-2.5-flare या gemini-3.1-flash-image">
     <label for="key">Gemini API key (stays on this phone)</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false">
     <label for="tts">आवाज़ किससे बने</label>
