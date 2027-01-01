@@ -209,7 +209,7 @@ function poster(c, x, y, title, lines, color) {
   textBlock(c, title, x + 90, y + 47, 152, 34, '#fff', 1, 900);
   lines.forEach((l, i) => textBlock(c, l, x + 90, y + 120 + i * 47, 154, 30, '#17362a', 1));
 }
-function shopFront(c, logo) {
+function shopFront(c, logo, festive) {
   c.fillStyle = '#cfa06b'; c.fillRect(0, 1570, W, 60);
   round(c, 30, 830, 1020, 750, 14, '#f4d9a4');
   c.fillStyle = '#b5563a'; c.fillRect(30, 1540, 1020, 40);
@@ -218,7 +218,7 @@ function shopFront(c, logo) {
   if (logo) logoBadge(c, logo, 130, 895, 56);
   textBlock(c, 'PARTEEK TRADING COMPANY', logo ? 600 : 540, 888, logo ? 800 : 920, 58, '#ffd54a', 1, 900);
   textBlock(c, 'लिब्बरहेड़ी, उत्तराखंड', 540, 948, 900, 36, '#fff', 1);
-  textBlock(c, 'खाद • बीज • कृषि दवाइयाँ • स्प्रेयर', 540, 994, 920, 32, '#b9f6ca', 1);
+  textBlock(c, festive ? 'स्प्रेयर • मशीनरी • स्पेयर पार्ट्स • फल बैग' : 'खाद • बीज • कृषि दवाइयाँ • स्प्रेयर', 540, 994, 920, 32, '#b9f6ca', 1);
   // big open gate with stocked shelves inside
   round(c, 236, 1085, 608, 485, 8, '#6d4c41'); c.fillStyle = '#3b2a20'; c.fillRect(254, 1103, 572, 467);
   const colors = ['#43a047', '#1e88e5', '#fb8c00', '#8e24aa', '#e53935', '#eceff1'];
@@ -234,11 +234,28 @@ function shopFront(c, logo) {
     const x = 30 + i * 85, color = i % 2 ? '#fff8e1' : '#e53935';
     c.fillStyle = color; c.fillRect(x, 1025, 85, 52); circle(c, x + 42.5, 1077, 42.5, color);
   }
-  poster(c, 43, 1150, 'उपलब्ध', ['उर्वरक', 'उन्नत बीज', 'कीटनाशक', 'स्प्रेयर'], '#2e7d32');
-  poster(c, 857, 1150, 'सेवा', ['सही सलाह', 'सही दवा', 'फसल की', 'देखभाल'], '#e65100');
-  // goods displayed in front
-  sack(c, 505, 1600, 'DAP', '#8bc34a'); sack(c, 615, 1610, 'यूरिया', '#ffb74d');
+  if (festive) { // the shop as described on the website: sprayers, machinery, spare parts, fruit bags, soil test
+    poster(c, 43, 1150, 'उपलब्ध', ['स्प्रेयर', 'कृषि मशीनरी', 'स्पेयर पार्ट्स', 'फल बैग'], '#2e7d32');
+    poster(c, 857, 1150, 'सेवा', ['मिट्टी की जाँच', 'सही सलाह', 'कैश ऑन', 'डिलीवरी'], '#e65100');
+    fruitBags(c, 480, 1600); soilJar(c, 610, 1600);
+  } else {
+    poster(c, 43, 1150, 'उपलब्ध', ['उर्वरक', 'उन्नत बीज', 'कीटनाशक', 'स्प्रेयर'], '#2e7d32');
+    poster(c, 857, 1150, 'सेवा', ['सही सलाह', 'सही दवा', 'फसल की', 'देखभाल'], '#e65100');
+    sack(c, 505, 1600, 'DAP', '#8bc34a'); sack(c, 615, 1610, 'यूरिया', '#ffb74d');
+  }
   sprayer(c, 80, 1610); sprayer(c, 985, 1610);
+}
+function fruitBags(c, x, y) { // a bundle of white paper fruit-protection bags
+  for (let n = 0; n < 3; n++) {
+    const bx = x - 70 + n * 52, by = y - n % 2 * 12;
+    round(c, bx, by - 120, 56, 120, 6, '#fffdf4'); c.strokeStyle = '#cfd8dc'; c.lineWidth = 3; c.strokeRect(bx + 2, by - 118, 52, 116);
+    c.beginPath(); c.moveTo(bx + 10, by - 100); c.lineTo(bx + 46, by - 100); c.moveTo(bx + 10, by - 86); c.lineTo(bx + 46, by - 86); c.stroke();
+  }
+  round(c, x - 78, y - 32, 170, 40, 8, '#2e7d32'); textBlock(c, 'फल बैग', x + 7, y - 12, 150, 28, '#fff', 1, 900);
+}
+function soilJar(c, x, y) { // soil-test sample bag with a tag
+  round(c, x - 40, y - 120, 80, 120, 14, '#8d6e63'); round(c, x - 30, y - 140, 60, 26, 8, '#6d4c41');
+  round(c, x - 34, y - 100, 68, 48, 6, '#fffdf4'); textBlock(c, 'मिट्टी', x, y - 76, 60, 24, '#3e2723', 1, 900);
 }
 
 function roadStage(c, p, now, mouth, logo, ids = ['ramu'], talker = 'ramu') {
@@ -315,7 +332,7 @@ function storyScene(c, film, i, local, length, t, now) {
 function announceScene(c, film, scene, i, local, t, now) {
   background(c, now);
   c.fillStyle = '#b98b57'; c.fillRect(0, 1580, W, H - 1580);
-  shopFront(c, film.logo);
+  shopFront(c, film.logo, true);
   for (let n = 0; n <= 24; n++) { // marigold garland over the gate
     const x = 236 + n * 608 / 24, y = 1098 + Math.sin((n / 24) * Math.PI * 4) ** 2 * 42;
     circle(c, x, y, 16, n % 2 ? '#ff9800' : '#ffd600');
