@@ -1,5 +1,5 @@
-const CACHE = 'pvs-v32';
-const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'gemini.js', 'sarvam.js', 'script.js', 'cast.js', 'board.js', 'visuals.js', 'leaves.js', 'anim.js', 'images.js', 'sample.js', 'speakers.js', 'mp4fix.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'pvs-v33';
+const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'gemini.js', 'sarvam.js', 'script.js', 'cast.js', 'board.js', 'visuals.js', 'leaves.js', 'anim.js', 'images.js', 'speakers.js', 'mp4fix.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 // Network first so updates arrive; cache only for this app's own files.

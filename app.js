@@ -5,7 +5,6 @@ import { SPEAKERS } from './speakers.js';
 import { speakSarvam, SARVAM_VOICES } from './sarvam.js';
 import { draw, timeScenes } from './engine.js';
 import { fixMp4, codecsOf } from './mp4fix.js';
-import { UREA_SAMPLE } from './sample.js';
 
 const $ = (id) => document.getElementById(id);
 const settings = () => JSON.parse(localStorage.getItem('pvs') || '{}');
@@ -350,11 +349,6 @@ $('autopic').onclick = async () => {
     $('own').value = toText(script, true); $('own').oninput(); $('own').rows = 16;
     say('चित्र लग गए। बॉक्स में * वाली लाइनें देखें, चाहें तो बदलें, फिर "Generate video" दबाएँ।');
   } catch (e) { say('Failed: ' + e.message); } finally { busy = false; $('autopic').disabled = false; }
-};
-$('sample').onclick = () => {
-  if ($('own').value.trim() && !confirm('बॉक्स में पहले से स्क्रिप्ट है। उसे हटाकर नमूना भरें?')) return;
-  $('own').value = UREA_SAMPLE; $('own').oninput(); $('own').rows = 16;
-  $('own').scrollIntoView({ behavior: 'smooth' });
 };
 $('generate').onclick = () => make(false);
 $('demo').onclick = () => make(true);
