@@ -2,8 +2,9 @@
 // Everything is drawn inside x 40..1040, y 260..1300.
 import { person } from './cast.js';
 import { round, circle, textBlock } from './engine.js';
+import { PANELS2, DRAW2 } from './leaves.js';
 
-export const PANELS = ['versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel'];
+export const PANELS = [...PANELS2, 'versus', 'soil', 'balls', 'graph', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel'];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const chip = (c, text, x, y, w, fill, color = '#fff', size = 36, h = 76) => {
@@ -476,5 +477,5 @@ function barrel(c, items, local, t) {
   if (low) { const k = ease((local - 2) / 0.6); c.globalAlpha = k; for (let i = 0; i < 6; i++) { const dx = x0 + labels.indexOf(shortName) * w + w / 2 + (i - 2.5) * 16, dy = base - 300 + ((t * 120 + i * 40) % 160); circle(c, dx, dy, 8, '#3fa0e6'); } chip(c, 'सबसे छोटी पट्टी = पानी यहीं से बह जाता है', 540, 1215, 920, '#ffca45', '#1c1400', 36, 84); c.globalAlpha = 1; }
 }
 
-const DRAW = { versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy, tillers, checks, timeline, reasons, tank, bottles, tiles, barrel };
+const DRAW = { ...DRAW2, versus, soil, balls, graph, days, recap, field, closeup, mol, yellow, paddy, tillers, checks, timeline, reasons, tank, bottles, tiles, barrel };
 export const paintPanel = (c, board, local, t) => DRAW[board.type](c, board.items, Math.max(0, local), t);

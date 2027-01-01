@@ -164,7 +164,7 @@ export async function speakGroups(groups, voiceOf, key, ctx, progress) {
   return out;
 }
 
-const KINDS = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel']; // no graph: its numbers must come from the user
+const KINDS = ['question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel', 'लक्षण', 'चलते', 'शक', 'पहचान', 'जड़', 'रतुआ', 'घटे', 'दोजाँच', 'बारी', 'रुको', 'बुलबुला']; // no graph: its numbers must come from the user
 const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, naming the spot colour; optional disease name] |
   compare [underside symptom, upper side symptom] | weather [temperature range, fog or humidity, sowing time] |
   plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts] |
@@ -183,6 +183,17 @@ const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, n
   bottles [heading, label, label, label] (three jars: layers on top, lumps, sediment) |
   tiles [heading, "symbol=name=group 1/2/3" up to 17, optional note] (coloured element tiles, e.g. C=कार्बन=1) |
   barrel [heading, up to 8 stave labels, "कम: label" for the shortest stave] (Liebig barrel: the lowest stave sets the level) |
+  लक्षण [element name, symbol like N or Mg, place "नीचे, पुराना" / "ऊपर, नया" / "बीच का", leaf look, up to 4 short symptoms; "!" in front = red warning] (leaf-symptom card. leaf look is one of पीला, गहरा, बैंगनी, किनारे, नसें, हल्का, सफ़ेद, मुड़ी, नोक, सफ़ेदनोक, ज़ंग, झाड़ी, धब्बे, गोभी, पतली; "गहरा>बैंगनी" changes during the scene) |
+  चलते [heading, one of सभी / कमी / बंद, note] (plant: सभी = nutrients move in the plant, कमी = moved from old leaf to new, बंद = cannot move, new leaves show it) |
+  शक [heading, "नीचे से पीला=नाइट्रोजन", "ऊपर से पीला=सल्फर"] (two look-alike plants, the suspected nutrient for each) |
+  पहचान [heading, sub line, up to 6 of "name=leaf look"] (grid of leaf cards with names) |
+  जड़ [heading, question chip, note] (waterlogged field, roots turning brown) |
+  रतुआ [heading, hand label, note] (yellow stripes on wheat, yellow powder on the hand) |
+  घटे [heading, line on the bars] (a leaf and falling yield bars; no numbers) |
+  दोजाँच [heading, first test, second test, banner, banner sub line] (two test cards and a green banner) |
+  बारी [question, label for the top, label for the bottom] (a plant whose top or bottom leaves flash yellow; end of video) |
+  रुको [title, sub line, optional "बैग: यूरिया", optional red worry line] (yellow leaf and the fertiliser bag) |
+  बुलबुला [main line, second line] (a leaf with a speech bubble) |
   paddy [heading, note] (flooded rice field, nutrient dissolving from the soil) |
   mol [heading, big ball label, small ball label, note] (glossy orbiting molecule balls) |
   recap [2 to 4 things to remember] (use near the end).`;
@@ -212,7 +223,7 @@ ${BOARD_DOC}
   const raw = JSON.parse(text), script = cleanScript(raw, 18);
   script.scenes.forEach((s, i) => {
     const b = raw.scenes[i].board;
-    if (b && KINDS.includes(b.type) && Array.isArray(b.items)) s.board = { type: b.type, items: b.items.slice(0, 4).map(String) };
+    if (b && KINDS.includes(b.type) && Array.isArray(b.items)) s.board = { type: b.type, items: b.items.slice(0, 8).map(String) };
   });
   return { ...script, board: true };
 }
@@ -244,7 +255,7 @@ ${lines}`;
     let n = 0;
     for (const p of picks) {
       const s = script.scenes[p.line];
-      if (s && !s.board && KINDS.includes(p.type) && Array.isArray(p.items) && p.items.length) { s.board = { type: p.type, items: p.items.slice(0, 4).map(String) }; n++; }
+      if (s && !s.board && KINDS.includes(p.type) && Array.isArray(p.items) && p.items.length) { s.board = { type: p.type, items: p.items.slice(0, 8).map(String) }; n++; }
     }
     if (n >= 3) return script;
   } catch { /* fall back to the offline rules below */ }
