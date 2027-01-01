@@ -88,3 +88,7 @@ Videos made earlier are repaired when you tap Share or Download again.
 ## Files
 index.html (screen), app.js (recording, library), engine.js (animation), gemini.js (script and voice), sarvam.js (Sarvam voice),
 sw.js + manifest.webmanifest + icons (installable app).
+
+### `* एनिमेशन` (scripted science animation)
+`* एनिमेशन शीर्षक | कण N P K | पानी | सोखें | ज़ूम जड़ | चढ़ें | पत्ते नई पीली | ज़ूम पत्ता | तीर तना छोटा हिंदी लेबल`
+A cut-away plant (soil, roots, stem, leaves). Each item after the title is a stage (~2.4 s) and keeps its effect: कण (elements in soil), पानी, पीएच 6.5, सोखें, चढ़ें, बंद, पत्ते पीले / नई पीली, ज़ूम जड़|तना|पत्ता (magnifier), तीर जड़|तना|पत्ता label. The AI writer picks it for "how nutrients reach the plant" stories.
