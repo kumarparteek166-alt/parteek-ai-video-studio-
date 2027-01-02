@@ -60,7 +60,7 @@ export function parseAnnounce(text) {
 }
 
 // Board story: speaker lines as in parseStory, plus "* kind item | item" lines that set the board.
-const KINDS = { एनिमेशन: 'एनिमेशन', सवाल: 'question', पत्ती: 'leaf', तुलना: 'compare', मौसम: 'weather', पौधा: 'plant', काम: 'steps', बैज: 'badges', मुकाबला: 'versus', मिट्टी: 'soil', गोले: 'balls', ग्राफ: 'graph', दिन: 'days', याद: 'recap', खेत: 'field', क्लोज़: 'closeup', अणु: 'mol', पीलापन: 'yellow', धान: 'paddy', कल्ले: 'tillers', जाँच: 'checks', समयरेखा: 'timeline', वजहें: 'reasons', टंकी: 'tank', बोतलें: 'bottles', तत्व: 'tiles', बाल्टी: 'barrel', लक्षण: 'लक्षण', चलते: 'चलते', शक: 'शक', पहचान: 'पहचान', जड़: 'जड़', रतुआ: 'रतुआ', घटे: 'घटे', दोजाँच: 'दोजाँच', बारी: 'बारी', रुको: 'रुको', बुलबुला: 'बुलबुला', चित्र: 'चित्र' };
+const KINDS = { तना: 'तना', कतार: 'कतार', मिश्रण: 'मिश्रण', एनिमेशन: 'एनिमेशन', सवाल: 'question', पत्ती: 'leaf', तुलना: 'compare', मौसम: 'weather', पौधा: 'plant', काम: 'steps', बैज: 'badges', मुकाबला: 'versus', मिट्टी: 'soil', गोले: 'balls', ग्राफ: 'graph', दिन: 'days', याद: 'recap', खेत: 'field', क्लोज़: 'closeup', अणु: 'mol', पीलापन: 'yellow', धान: 'paddy', कल्ले: 'tillers', जाँच: 'checks', समयरेखा: 'timeline', वजहें: 'reasons', टंकी: 'tank', बोतलें: 'bottles', तत्व: 'tiles', बाल्टी: 'barrel', लक्षण: 'लक्षण', चलते: 'चलते', शक: 'शक', पहचान: 'पहचान', जड़: 'जड़', रतुआ: 'रतुआ', घटे: 'घटे', दोजाँच: 'दोजाँच', बारी: 'बारी', रुको: 'रुको', बुलबुला: 'बुलबुला', चित्र: 'चित्र' };
 export function parseBoard(text) {
   let title = '', subtitle = '';
   const boards = [], rest = [];

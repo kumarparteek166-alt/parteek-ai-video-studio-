@@ -192,7 +192,7 @@ export async function speakGroups(groups, voiceOf, key, ctx, progress) {
   return out;
 }
 
-const KINDS = ['एनिमेशन', 'question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel', 'लक्षण', 'चलते', 'शक', 'पहचान', 'जड़', 'रतुआ', 'घटे', 'दोजाँच', 'बारी', 'रुको', 'बुलबुला', 'चित्र']; // no graph: its numbers must come from the user
+const KINDS = ['तना', 'कतार', 'मिश्रण', 'एनिमेशन', 'question', 'leaf', 'compare', 'weather', 'plant', 'steps', 'badges', 'versus', 'soil', 'balls', 'days', 'recap', 'field', 'closeup', 'mol', 'yellow', 'paddy', 'tillers', 'checks', 'timeline', 'reasons', 'tank', 'bottles', 'tiles', 'barrel', 'लक्षण', 'चलते', 'शक', 'पहचान', 'जड़', 'रतुआ', 'घटे', 'दोजाँच', 'बारी', 'रुको', 'बुलबुला', 'चित्र']; // no graph: its numbers must come from the user
 const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, naming the spot colour; optional disease name] |
   compare [underside symptom, upper side symptom] | weather [temperature range, fog or humidity, sowing time] |
   plant [healthy label, diseased label] | steps [one action, short detail] (one action per line, 3 lines) | badges [1 to 3 short facts] |
@@ -212,6 +212,9 @@ const BOARD_DOC = `  question [the question] | leaf [what is seen on the leaf, n
   tiles [heading, "symbol=name=group 1/2/3" up to 17, optional note] (coloured element tiles, e.g. C=कार्बन=1) |
   barrel [heading, up to 8 stave labels, "कम: label" for the shortest stave] (Liebig barrel: the lowest stave sets the level) |
   एनिमेशन [title, then up to 7 stages, each one short command] (a scientific cut-away animation of a plant: soil, roots, stem, leaves. Stages run in order and keep their effect. Commands: "कण N P K" = elements dissolved in the soil (symbols N P K Zn Fe S Mg Ca B Mn Cu, max 4); "पानी" = water carries them; "पीएच 6.5" = soil pH ruler (4 to 9); "सोखें" = roots take them up (optionally name elements); "चढ़ें" = they rise through the stem to the leaves; "बंद N" = path blocked (cold, waterlogging, wrong pH); "पत्ते पीले" = old lower leaves turn yellow, "पत्ते नई पीली" = new top leaves turn yellow (also हरे / बैंगनी / सफेद / भूरे); "ज़ूम जड़" or "ज़ूम तना" or "ज़ूम पत्ता" = magnifier showing the inside; "तीर जड़|तना|पत्ता short Hindi label" = arrow with label. Use it for any story about how nutrients move from soil into the plant. Show only what the script says.) |
+  तना [heading, label before, label after, note] (a tree trunk with cracks and insects, then a brush paints a protective paste on it) |
+  कतार [heading, up to 3 tree names such as पॉपलर / सफेदा / आम] (trees whose lower trunks get painted, one by one) |
+  मिश्रण [heading, up to 4 of "name=what it does"] (four ingredients fall into a bucket and become a paste; only ingredients named in the script) |
   लक्षण [element name, symbol like N or Mg, place "नीचे, पुराना" / "ऊपर, नया" / "बीच का", leaf look, up to 4 short symptoms; "!" in front = red warning] (leaf-symptom card. leaf look is one of पीला, गहरा, बैंगनी, किनारे, नसें, हल्का, सफ़ेद, मुड़ी, नोक, सफ़ेदनोक, ज़ंग, झाड़ी, धब्बे, गोभी, पतली; "गहरा>बैंगनी" changes during the scene) |
   चलते [heading, one of सभी / कमी / बंद, note] (plant: सभी = nutrients move in the plant, कमी = moved from old leaf to new, बंद = cannot move, new leaves show it) |
   शक [heading, "नीचे से पीला=नाइट्रोजन", "ऊपर से पीला=सल्फर"] (two look-alike plants, the suspected nutrient for each) |
