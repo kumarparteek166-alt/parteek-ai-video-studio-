@@ -125,9 +125,16 @@ export function person(c, who, o) {
   });
   feet.forEach((f, i) => shoe(c, s, f, walking ? dir : i ? 1 : -1));
   c.translate(0, -bob);
-  const [la, lb, ra, rb, lh, rh] = walking
+  let [la, lb, ra, rb, lh, rh] = walking
     ? [-0.2 + Math.sin(phase) * 0.2, -0.1 + Math.sin(phase) * 0.3, 0.2 + Math.sin(phase) * 0.2, 0.1 + Math.sin(phase) * 0.3]
     : gesture(o.pose, t);
+  let brush = null;
+  if (o.reach) { // right arm reaches the brush tip to o.reach = [x, y] (this person's own coordinates)
+    const S = [108, -605], T = [o.reach[0] - 64, o.reach[1]], L1 = 125, L2 = 136, dx = T[0] - S[0], dy = T[1] - S[1];
+    const d = Math.max(Math.abs(L1 - L2) + 2, Math.min(L1 + L2 - 2, Math.hypot(dx, dy))), phi = Math.atan2(dx, dy), al = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d));
+    ra = phi - al; const E = step(S, ra, L1); rb = Math.atan2(T[0] - E[0], T[1] - E[1]); rh = '';
+    brush = [step(step(E, rb, 112), rb, 24), o.reach];
+  }
   // torso: kurta or shirt, then vest or jacket
   const long = s.kurta ? -235 : -335;
   shape(c, s.top, () => { c.moveTo(-70, -642); c.quadraticCurveTo(-128, -630, -122, -560); c.lineTo(-112, long); c.quadraticCurveTo(0, long + 22, 112, long); c.lineTo(122, -560); c.quadraticCurveTo(128, -630, 70, -642); });
@@ -150,5 +157,9 @@ export function person(c, who, o) {
   c.translate(0, -112); face(c, who, s, o, t); c.restore();
   // arms go last so a raised hand stays in front of the face
   arm(c, s, [-108, -605], la, lb, lh); arm(c, s, [108, -605], ra, rb, rh);
+  if (brush) { // handle, ferrule and bristles from the hand to the tip
+    const [p, q] = brush, a = Math.atan2(q[0] - p[0], q[1] - p[1]);
+    stroke(c, '#5a3514', 16, [[p[0] - Math.sin(a) * 30, p[1] - Math.cos(a) * 30], p]); stroke(c, '#b0b0b0', 26, [p, step(p, a, 26)]); stroke(c, "#f4f4f4", 42, [step(p, a, 26), q]); stroke(c, "#9ec3e2", 42, [step(p, a, 50), q]);
+  }
   c.restore();
 }

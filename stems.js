@@ -1,8 +1,9 @@
 // Tree-trunk pictures: painting a trunk (तना), a row of tree kinds (कतार), and four things poured into a bucket (मिश्रण).
 // Drawn inside x 40..1040, y 260..1300. Teaching pictures, not photographs.
 import { round, circle, textBlock } from './engine.js';
+import { person } from './cast.js';
 
-export const PANELS4 = ['तना', 'कतार', 'मिश्रण'];
+export const PANELS4 = ['तना', 'कतार', 'मिश्रण', 'मात्रा'];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const fract = (x) => x - Math.floor(x);
@@ -58,14 +59,9 @@ function trunk(c, items, local, t) {
     c.restore();
   }
   circle(c, 950, 360, 50, '#ffe27a'); circle(c, 950, 360, 68, '#ffe27a44');
-  // brush and hand
-  if (p > 0 && !done) {
-    const bx = X + Math.sin(local * 8) * 60, by = topY - 4;
-    c.save(); c.translate(bx, by); c.rotate(0.5);
-    round(c, -10, 10, 20, 150, 8, '#8d5a2b'); round(c, -30, -34, 60, 50, 6, '#f2f2f2'); round(c, -30, -34, 60, 14, 4, '#9ec3e2'); round(c, -26, 16, 52, 14, 3, '#b0b0b0');
-    circle(c, 0, 120, 34, '#e8b48a'); round(c, -20, 120, 40, 120, 20, '#e8b48a');
-    c.restore();
-  }
+  // Rampal paints with the brush (his arm reaches the brush tip; the tip stays inside his reach)
+  const SC = 0.62, PX = X - 250, PY = GROUND + 10, BY = done ? 1000 : Math.max(topY, 930) + (p > 0 ? Math.sin(local * 8) * 22 : 0), BX = X - 78 + (p > 0 && !done ? Math.sin(local * 8 + 1) * 6 : 0);
+  person(c, 'ramu', { x: PX, y: PY, scale: SC, t, look: 0.7, mouth: 0, reach: p > 0 || done ? [(BX - PX) / SC, (BY - PY) / SC] : null, pose: p > 0 ? undefined : 'explain' });
   chip(c, head, 540, 335, 920, '#fff8e1', '#17362a', 50, 96);
   const label = done ? after : before;
   chip(c, label, 250, 470, 400, done ? '#2e7d32' : '#c62828', '#fff', 38, 72);
@@ -133,4 +129,33 @@ function mix(c, items, local, t) {
 const lerp = (a, b, k) => a + (b - a) * k;
 function mixColor(k) { const a = [190, 200, 205], b = [220, 232, 243]; return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], k))).join(',')})`; }
 
-export const DRAW4 = { 'तना': trunk, 'कतार': row, 'मिश्रण': mix };
+// ---- मात्रा: items = heading | paste label | water label | how many trees | how often ----
+function amount(c, items, local, t) {
+  const [head = '', paste = '5 लीटर पेस्ट', water = '5 लीटर पानी', trees = 'लगभग 300 पेड़', often = 'साल में 2 बार'] = items;
+  c.fillStyle = '#e9efe0'; c.fillRect(40, 260, 1000, 1040);
+  chip(c, head, 540, 335, 920, '#fff8e1', '#17362a', 50, 96);
+  const k1 = ease((local - 0.2) / 0.5), k2 = ease((local - 0.9) / 0.5), k3 = ease((local - 1.8) / 0.5);
+  // tub + water jug
+  c.save(); c.globalAlpha = k1; c.translate(0, (1 - k1) * 50);
+  c.beginPath(); c.moveTo(150, 450); c.lineTo(400, 450); c.lineTo(375, 640); c.lineTo(175, 640); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 6; c.strokeStyle = '#90a4ae'; c.stroke();
+  round(c, 165, 500, 220, 90, 12, '#2a7fd4'); round(c, 140, 432, 270, 26, 12, '#dfe6ea');
+  textBlock(c, 'APEX Super', 275, 530, 200, 30, '#ffffff', 1, 900); textBlock(c, 'Stem Paste', 275, 566, 200, 26, '#ffd54a', 1, 900);
+  chip(c, paste, 275, 690, 330, '#1565c0', '#fff', 34, 60); c.restore();
+  c.save(); c.globalAlpha = k2; c.translate(0, (1 - k2) * 50); textBlock(c, '+', 540, 540, 80, 100, '#17362a', 1, 900);
+  c.beginPath(); c.moveTo(805, 440); c.bezierCurveTo(900, 540, 930, 610, 805, 645); c.bezierCurveTo(680, 610, 710, 540, 805, 440); c.fillStyle = '#4aa6e6'; c.fill(); c.strokeStyle = '#1d7fc4'; c.lineWidth = 6; c.stroke();
+  textBlock(c, '5 L', 805, 565, 120, 48, '#ffffff', 1, 900); chip(c, water, 805, 690, 330, '#1d7fc4', '#fff', 34, 60); c.restore();
+  // trees covered
+  c.save(); c.globalAlpha = k3; textBlock(c, '⬇', 540, 760, 80, 60, '#17362a', 1, 900); c.restore();
+  const shown = Math.floor(ease((local - 2.2) / 1.6) * 60);
+  for (let i = 0; i < 60; i++) {
+    if (i >= shown) break; const col = i % 12, rw = Math.floor(i / 12), x = 95 + col * 77.5, y = 820 + rw * 56;
+    round(c, x - 4, y + 4, 8, 26, 2, '#8a6a45'); round(c, x - 5, y + 20, 10, 12, 2, '#dce8f3'); circle(c, x, y - 2, 14, '#4aa33c');
+  }
+  if (shown > 0) { c.save(); c.globalAlpha = ease((local - 3.4) / 0.4); chip(c, trees, 540, 1135, 700, '#2e7d32', '#fff', 46, 84); c.restore(); }
+  // twice a year
+  const k4 = ease((local - 4.2) / 0.5); c.save(); c.globalAlpha = k4;
+  chip(c, often, 540, 1248, 720, '#ffca45', '#1c1400', 46, 84);
+  c.restore();
+}
+
+export const DRAW4 = { 'तना': trunk, 'कतार': row, 'मिश्रण': mix, 'मात्रा': amount };
